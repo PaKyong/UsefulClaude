@@ -5,8 +5,33 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
+import re
+import sys
+from datetime import date
 from pathlib import Path
+
+KINDS = {
+    "plugin": "플러그인",
+    "skill": "스킬",
+    "mcp": "MCP 도구",
+    "hook": "훅",
+    "template": "설정 틀",
+    "tool": "기타 도구",
+    "method": "방법",
+}
+VERDICTS = {"recommended": "추천", "watch": "지켜보기", "rejected": "비추천"}
+EVIDENCE = {"official": "공식", "multiple": "여러 곳", "single": "한 곳"}
+SCOPES = ("user", "project")
+REQUIRED = (
+    "id", "name", "kind", "categories", "verdict", "evidence",
+    "tried", "summary", "sources", "checked",
+)
+TOOL_REQUIRED = ("install", "grants", "scope")
+BODY_HEADINGS = ("## 무엇인가", "## 왜 이렇게 판단했나")
+ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 class EntryError(Exception):
@@ -62,3 +87,126 @@ def parse_entry(path: Path) -> dict:
 def load_categories(path: Path) -> list[dict]:
     """분야 목록을 읽는다. 원소는 {"id", "name", "group"}."""
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _choices(values) -> str:
+    return ", ".join(sorted(values))
+
+
+def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
+    """설명 파일 하나의 문제를 한국어 문구로 돌려준다. 문제가 없으면 빈 목록."""
+    errors: list[str] = []
+
+    for key in REQUIRED:
+        if not entry.get(key):
+            errors.append(f"{key} 항목이 없다")
+
+    entry_id = entry.get("id")
+    if entry_id:
+        stem = entry["_path"].stem
+        if not ID_PATTERN.match(entry_id):
+            errors.append(f"id는 영어 소문자, 숫자, 하이픈만 쓴다: {entry_id}")
+        elif entry_id != stem:
+            errors.append(f"id({entry_id})가 파일 이름({stem})과 다르다")
+
+    for key, allowed in (("kind", KINDS), ("verdict", VERDICTS), ("evidence", EVIDENCE)):
+        value = entry.get(key)
+        if value and value not in allowed:
+            errors.append(f"{key}에 쓸 수 없는 값: {value} (쓸 수 있는 값: {_choices(allowed)})")
+
+    categories = entry.get("categories")
+    if categories:
+        if not isinstance(categories, list):
+            errors.append("categories는 [가, 나] 꼴의 목록으로 적는다")
+        else:
+            unknown = [c for c in categories if c not in category_ids]
+            if unknown:
+                errors.append(
+                    f"모르는 분야: {', '.join(unknown)} (쓸 수 있는 분야: {_choices(category_ids)})"
+                )
+
+    if entry.get("verdict") == "recommended" and entry.get("evidence") == "single":
+        errors.append("한 곳에서만 본 것은 추천으로 올릴 수 없다 (verdict를 watch로 하거나 출처를 더 찾는다)")
+
+    sources = entry.get("sources")
+    if sources:
+        if not isinstance(sources, list):
+            errors.append("sources는 목록으로 적는다")
+        else:
+            for source in sources:
+                if not source.startswith(("http://", "https://")):
+                    errors.append(f"출처는 링크여야 한다: {source}")
+
+    checked = entry.get("checked")
+    if checked:
+        try:
+            if not DATE_PATTERN.match(checked):
+                raise ValueError
+            date.fromisoformat(checked)
+        except (ValueError, TypeError):
+            errors.append(f"checked는 YYYY-MM-DD 꼴의 실제 날짜여야 한다: {checked}")
+
+    if entry.get("kind") != "method":
+        for key in TOOL_REQUIRED:
+            if not entry.get(key):
+                errors.append(f"{key} 항목이 없다 (방법이 아닌 것은 꼭 적는다)")
+        scope = entry.get("scope")
+        if scope and scope not in SCOPES:
+            errors.append(f"scope에 쓸 수 없는 값: {scope} (쓸 수 있는 값: {', '.join(SCOPES)})")
+
+    body = entry.get("_body", "")
+    for heading in BODY_HEADINGS:
+        if heading not in body:
+            errors.append(f"본문에 '{heading}' 칸이 없다")
+
+    return errors
+
+
+def load_entries(entries_dir: Path, category_ids: set[str]) -> tuple[list[dict], list[str]]:
+    """폴더의 설명 파일을 모두 읽는다. (읽힌 설명 파일들, '파일이름: 문구' 꼴의 오류들)"""
+    entries: list[dict] = []
+    errors: list[str] = []
+    for path in sorted(Path(entries_dir).glob("*.md")):
+        try:
+            entry = parse_entry(path)
+        except EntryError as error:
+            errors.append(str(error))
+            continue
+        entries.append(entry)
+        errors.extend(f"{path.name}: {message}" for message in validate_entry(entry, category_ids))
+    return entries, errors
+
+
+def _load(catalog_dir: Path) -> tuple[list[dict], list[dict], list[str]]:
+    categories = load_categories(catalog_dir / "categories.json")
+    entries, errors = load_entries(catalog_dir / "entries", {c["id"] for c in categories})
+    return categories, entries, errors
+
+
+def _check(catalog_dir: Path) -> int:
+    _, entries, errors = _load(catalog_dir)
+    if errors:
+        for line in errors:
+            print(line)
+        print(f"문제 {len(errors)}개")
+        return 1
+    print(f"설명 파일 {len(entries)}개, 문제 없음")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    default_catalog = Path(__file__).resolve().parent.parent / "catalog"
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--catalog", type=Path, default=default_catalog, help="목록 폴더")
+    parser = argparse.ArgumentParser(description="목록의 설명 파일을 검사하고 분야별 표를 만든다")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check", parents=[common], help="설명 파일에 빠지거나 틀린 것이 없는지 검사")
+    args = parser.parse_args(argv)
+
+    if args.command == "check":
+        return _check(args.catalog)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
