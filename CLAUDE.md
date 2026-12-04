@@ -24,20 +24,33 @@ docs/               방법 정리. 주제마다 한 파일 (형식은 docs/READM
 docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
 templates/global/   ~/.claude/ 에 복사해 쓸 설정
 templates/project/  다른 프로젝트 최상위에 복사해 쓸 설정 (CLAUDE.md, .claude/ 등)
+plugins/toolkit/catalog/   목록. 도구나 방법 하나마다 설명 파일 하나 (entries/), 분야 14칸 (categories.json)
+plugins/toolkit/scripts/   설명 파일을 검사하고 분야별 표를 만드는 스크립트 (catalog.py)
+tests/              스크립트 테스트
 ```
 
 - 정리 글은 `docs/`에, 그대로 가져다 쓸 설정 파일은 `templates/`에 둔다. 글에서는 설정 파일로 링크만 건다.
+- 추천할 도구와 방법은 `plugins/toolkit/catalog/entries/`에 설명 파일로 쓴다. 쓰는 법은 [WRITING.md](plugins/toolkit/catalog/WRITING.md)에 있다. 분야별 표(`plugins/toolkit/catalog/README.md`)는 스크립트가 만드니 직접 고치지 않는다.
 - 폴더는 실제로 필요해질 때 늘린다. 미리 빈 폴더를 만들어 두지 않는다.
 
 ## 현재 상태
 
-2026-12-04 기준 정리된 주제는 하나다.
+2026-12-04 기준.
 
-- 권한 설정: [docs/permissions.md](docs/permissions.md), 틀 파일은 `templates/project/.claude/settings.json`
+- 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀 파일은 `templates/project/.claude/settings.json`
+- 목록에 설명 파일 7개: 추천 4, 비추천 3. 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md). 14개 분야 중 8개는 아직 비어 있다.
 
-앞으로 만들 것(초기 세팅 명령, 분야별 정리와 추천, 자동 조사, 물어보기 명령)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 설계는 승인됐고, 구현 계획은 `docs/superpowers/plans/`에 있다. 만든 것은 아직 없다.
+앞으로 만들 것(초기 세팅 명령, 자동 조사, 물어보기 명령)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일)까지 만들었다. 다음은 분야별 첫 조사다.
 
-자주 쓰는 명령이나 검사 방법이 생기면 이 파일에 추가한다.
+## 설명 파일을 고친 뒤 실행할 것
+
+```bash
+python3 plugins/toolkit/scripts/catalog.py check        # 빠지거나 틀린 항목 찾기
+python3 plugins/toolkit/scripts/catalog.py index        # 분야별 표 다시 만들기
+python3 plugins/toolkit/scripts/catalog.py index --check  # 표가 설명 파일과 같은지 확인
+```
+
+스크립트를 고쳤으면 테스트도 돌린다: `python3 -m unittest discover -s tests`
 
 ## 설정 파일을 다룰 때
 
