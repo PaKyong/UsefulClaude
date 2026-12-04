@@ -16,6 +16,7 @@ from catalog import (  # noqa: E402
     load_categories,
     load_entries,
     parse_entry,
+    render_index,
     validate_entry,
 )
 
@@ -220,6 +221,82 @@ class CheckCommandTest(CatalogDirTest):
         self.assertEqual(len(errors), 1)
         code, _ = self.run_main("check")
         self.assertEqual(code, 1)
+
+
+CATEGORIES = load_categories(CATALOG / "categories.json")
+
+
+class RenderIndexTest(unittest.TestCase):
+    def test_entry_appears_under_each_of_its_categories(self):
+        text = render_index([good(categories=["planning", "quality"])], CATEGORIES)
+        self.assertEqual(text.count("[superpowers](entries/superpowers.md)"), 2)
+        planning = text.split("### 기획·설계")[1].split("###")[0]
+        quality = text.split("### 코드 품질")[1].split("###")[0]
+        self.assertIn("superpowers", planning)
+        self.assertIn("superpowers", quality)
+
+    def test_empty_category_says_not_yet(self):
+        text = render_index([], CATEGORIES)
+        self.assertEqual(text.count("아직 없음"), 14)
+
+    def test_groups_and_categories_follow_file_order(self):
+        text = render_index([], CATEGORIES)
+        self.assertLess(text.index("## 프로젝트 종류"), text.index("### 웹 서비스"))
+        self.assertLess(text.index("### 게임"), text.index("## 공통 작업"))
+        self.assertLess(text.index("## 공통 작업"), text.index("### 기획·설계"))
+
+    def test_order_is_recommended_watch_rejected_then_name(self):
+        entries = [
+            good(id="d-rejected", name="d", verdict="rejected"),
+            good(id="b-rec", name="b", verdict="recommended"),
+            good(id="c-watch", name="c", verdict="watch"),
+            good(id="a-rec", name="a", verdict="recommended"),
+        ]
+        text = render_index(entries, CATEGORIES)
+        order = [text.index(f"entries/{i}.md") for i in ("a-rec", "b-rec", "c-watch", "d-rejected")]
+        self.assertEqual(order, sorted(order))
+
+    def test_pipe_in_summary_is_escaped(self):
+        text = render_index([good(summary="A | B")], CATEGORIES)
+        self.assertIn("A \\| B", text)
+
+    def test_labels_are_korean(self):
+        text = render_index([good()], CATEGORIES)
+        for word in ("추천", "플러그인", "여러 곳"):
+            self.assertIn(word, text)
+        self.assertNotIn("recommended", text)
+
+
+class IndexCommandTest(CatalogDirTest):
+    def test_index_writes_readme(self):
+        self.add("one")
+        code, _ = self.run_main("index")
+        self.assertEqual(code, 0)
+        readme = (self.dir / "README.md").read_text(encoding="utf-8")
+        self.assertIn("entries/one.md", readme)
+
+    def test_index_check_fails_when_stale_and_passes_after_index(self):
+        self.add("one")
+        self.run_main("index")
+        self.add("two")
+        code, out = self.run_main("index", "--check")
+        self.assertEqual(code, 1)
+        self.assertIn("index", out)
+        self.run_main("index")
+        code, _ = self.run_main("index", "--check")
+        self.assertEqual(code, 0)
+
+    def test_index_check_fails_when_readme_missing(self):
+        self.add("one")
+        code, _ = self.run_main("index", "--check")
+        self.assertEqual(code, 1)
+
+    def test_index_refuses_when_entries_have_errors(self):
+        self.add("broken", "## 무엇인가\n")
+        code, out = self.run_main("index")
+        self.assertEqual(code, 1)
+        self.assertIn("broken.md", out)
+        self.assertFalse((self.dir / "README.md").exists())
 
 
 if __name__ == "__main__":

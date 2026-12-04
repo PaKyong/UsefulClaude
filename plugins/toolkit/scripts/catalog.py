@@ -194,6 +194,65 @@ def _check(catalog_dir: Path) -> int:
     return 0
 
 
+GROUPS = (("project", "프로젝트 종류"), ("common", "공통 작업"))
+INDEX_HEADER = (
+    "# 분야별 정리\n\n"
+    "이 파일은 스크립트가 만든다. 직접 고치지 않는다. "
+    "고치려면 entries/ 의 설명 파일을 고치고 `catalog.py index`를 실행한다.\n"
+)
+TABLE_HEADER = "| 판단 | 이름 | 종류 | 한 줄 설명 | 근거 | 써 봄 |\n|---|---|---|---|---|---|"
+
+
+def _cell(text: str) -> str:
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def render_index(entries: list[dict], categories: list[dict]) -> str:
+    """분야별 표(README.md의 내용)를 만든다."""
+    verdict_order = list(VERDICTS)
+    parts = [INDEX_HEADER]
+    for group, title in GROUPS:
+        parts.append(f"## {title}\n")
+        for category in (c for c in categories if c["group"] == group):
+            parts.append(f"### {category['name']}\n")
+            rows = sorted(
+                (e for e in entries if category["id"] in e["categories"]),
+                key=lambda e: (verdict_order.index(e["verdict"]), e["name"].lower(), e["id"]),
+            )
+            if not rows:
+                parts.append("아직 없음\n")
+                continue
+            lines = [TABLE_HEADER]
+            for e in rows:
+                lines.append(
+                    f"| {VERDICTS[e['verdict']]} | [{_cell(e['name'])}](entries/{e['id']}.md) "
+                    f"| {KINDS[e['kind']]} | {_cell(e['summary'])} "
+                    f"| {EVIDENCE[e['evidence']]} | {_cell(e['tried'])} |"
+                )
+            parts.append("\n".join(lines) + "\n")
+    return "\n".join(parts)
+
+
+def _index(catalog_dir: Path, check_only: bool) -> int:
+    categories, entries, errors = _load(catalog_dir)
+    if errors:
+        for line in errors:
+            print(line)
+        print(f"문제 {len(errors)}개. 표를 만들지 않았다")
+        return 1
+    text = render_index(entries, categories)
+    readme = catalog_dir / "README.md"
+    if check_only:
+        if readme.exists() and readme.read_text(encoding="utf-8") == text:
+            print("표가 설명 파일과 같다")
+            return 0
+        print("표가 설명 파일과 다르다. index를 다시 실행하라")
+        return 1
+    readme.write_text(text, encoding="utf-8")
+    print(f"분야별 표를 만들었다: {readme}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     default_catalog = Path(__file__).resolve().parent.parent / "catalog"
     common = argparse.ArgumentParser(add_help=False)
@@ -201,11 +260,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="목록의 설명 파일을 검사하고 분야별 표를 만든다")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", parents=[common], help="설명 파일에 빠지거나 틀린 것이 없는지 검사")
+    index = commands.add_parser("index", parents=[common], help="분야별 표(README.md) 만들기")
+    index.add_argument("--check", action="store_true", help="표를 쓰지 않고, 지금 표가 맞는지만 본다")
     args = parser.parse_args(argv)
 
     if args.command == "check":
         return _check(args.catalog)
-    return 2
+    return _index(args.catalog, args.check)
 
 
 if __name__ == "__main__":
