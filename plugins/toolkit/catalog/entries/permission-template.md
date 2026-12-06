@@ -8,7 +8,7 @@ evidence: official
 tried: 이 저장소에 적용 (2026-12-04). 확인 창이 실제로 줄어드는지는 아직 못 봄
 summary: 커밋은 묻지 않고, 푸시는 항상 묻고, 비밀 파일은 못 읽게 하는 프로젝트 권한 설정
 install: templates/project/.claude/settings.json 을 프로젝트의 .claude/settings.json 으로 복사 (이미 설정이 있으면 덮어쓰지 말고 합친다)
-grants: git add, git commit, 새 브랜치 만들기를 확인 창 없이 실행한다. 푸시는 항상 묻고, .env와 secrets/ 는 읽지 못한다
+grants: git add, git commit, 새 브랜치 만들기를 확인 창 없이 실행한다. 푸시는 항상 묻는다. .env와 secrets/ 는 클로드의 파일 읽기 도구와 cat 같은 흔한 명령으로는 읽지 못한다(grep -r 이나 스크립트로는 읽힐 수 있다)
 scope: project
 sources:
   - https://code.claude.com/docs/en/permissions
@@ -23,7 +23,7 @@ checked: 2026-12-04
 
 - 묻지 않고 실행: `git add`, `git commit`, 새 브랜치 만들기. 내 컴퓨터 안에서만 바뀌고 되돌리기 쉽다.
 - 항상 묻기: `git push`. 저장소 밖으로 나간다.
-- 아예 못 함: `.env`, `.env.local`, `secrets/` 읽기. 비밀번호나 키가 들어 있는 파일이다.
+- 읽기 금지: `.env`, `.env.local`, `secrets/`. 비밀번호나 키가 들어 있는 파일이다. 다만 완전히 막히는 것은 아니다(아래 "조심할 점").
 
 자세한 설명과 규칙은 [docs/permissions.md](../../../../docs/permissions.md)에 있다.
 
@@ -39,6 +39,7 @@ checked: 2026-12-04
 
 ## 조심할 점
 
+- **읽기 금지 규칙에는 빈틈이 있다.** 공식 문서에 따르면 이 규칙은 클로드의 파일 읽기 도구와, `cat`·`head`·`tail`·`sed`처럼 클로드가 알아보는 명령에 적용된다. 하지만 그 폴더에서 `grep -r`을 돌리거나 파일을 직접 여는 스크립트를 실행하면 여전히 읽힐 수 있다. 운영체제 수준에서 막으려면 [샌드박스](bash-sandbox.md)를 같이 켠다.
 - 허용 목록은 클로드의 권한을 넓히는 것이라 사람이 직접 복사해서 넣는다.
 - 이미 `.claude/settings.json`이 있는 프로젝트에 그대로 복사하면 기존 설정이 지워진다. 필요한 줄만 합친다.
 - 자동 모드(클로드가 스스로 판단해 진행하는 방식)에서는 원래 확인 창이 거의 안 떠서, 이 설정의 효과가 잘 드러나지 않는다.

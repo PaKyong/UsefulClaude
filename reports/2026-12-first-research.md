@@ -75,3 +75,177 @@ GitHub Actions와 `claude -p`(화면 없이 한 번 실행)는 따로 쓰지 않
 ### 조사 중에 본 지시문
 
 - ghuntley.com/ralph 글에 코딩 에이전트에게 주는 지시문 예시(전부 커밋하고 푸시하라 등)가 있었다. 랄프용 예시일 뿐이라 따르지 않았다.
+
+## 코드 품질 (`quality`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | review-commands | 기본 명령 `/code-review`와 `/simplify`. 깔 것이 없다. 헛지적이 섞인다는 평 |
+| 추천 | check-loop | 테스트 같은 검사를 클로드가 스스로 돌리게 하고, 꼭 지킬 것은 훅으로 강제하는 방법 |
+| 지켜보기 | lsp-plugins | 공식 언어 서버 플러그인. 오래 써 본 기록에서는 거의 쓰이지 않았고 메모리 문제가 있었다 |
+| 지켜보기 | playwright-mcp | 브라우저 조작 도구. 기본 크롬 연결, `/verify`와 겹친다 |
+| 지켜보기 | tdd-guard | 테스트 먼저 쓰기를 강제하는 플러그인. 독립된 후기를 찾지 못함 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| pr-review-toolkit (공식 목록) | 기본 `/code-review`와 겹친다. review-commands에 한 줄만 적음 |
+| hookify (공식 목록) | 품질 전용이 아니라 클로드 설정 분야에 맞음 |
+| coderabbit, greptile, qodo, sonarqube (공식 목록) | 바깥 유료 서비스 연결. 깊이 보지 않음 |
+| chrome-devtools-mcp, browser-use (공식 목록) | 브라우저 도구. 웹 분야에서 볼 것 |
+| serena, mattpocock-skills (공식 목록) | 조사하지 못함 |
+| Probity (https://github.com/nizos/probity) | tdd-guard의 후속 도구. 별 262개, 후기 없음 |
+| 기본 명령 `/verify`, `/run` | 써 본 글을 찾지 못해 다른 설명 파일 안에서만 설명 |
+| 기본 명령 `/debug` | 클로드 코드 자체의 문제를 보는 명령 |
+| 커뮤니티 목록의 TDD·검토 플러그인들 | 이름만 봄 |
+
+### 확인하지 못한 것
+
+- `REVIEW.md`: 공식 문서는 `/code-review`가 이 파일을 읽지 않는다고 하고, 2026-12-01 변경 기록은 읽게 됐다고 한다. 설명 파일에 엇갈린다고 적었다.
+- 변경 기록, 훅 참고 문서, 커뮤니티 플러그인 목록은 길어서 앞부분만 읽었다.
+- `/code-review ultra`의 값: 공식 문서(5~25달러)와 해커뉴스 댓글(3~20달러)이 다르다. 문서를 따랐다.
+
+## git·협업 (`git`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | checkpoint-rewind | 잘못 고친 것을 되돌리는 기본 기능. git을 대신하지 못하는 경우도 적음 |
+| 추천 | gh-cli | 공식 문서가 GitHub 일에 `gh` 명령줄 도구를 먼저 권한다 |
+| 추천 | team-shared-config | 설정과 규칙을 저장소에 올려 팀이 같이 쓰는 방법. 실제 팀에 적용해 본 글은 찾지 못함 |
+| 지켜보기 | ship-command | 커밋부터 변경 요청(PR)까지 해 주는 새 기본 명령. 써 본 글이 없다 |
+| 지켜보기 | claude-github-action | GitHub에서 클로드를 부르는 공식 도구. 돈이 두 군데서 나가고 2026년에 보안 문제가 두 번 보고됨(둘 다 고쳐짐) |
+| 지켜보기 | issue-tracker-mcp | Linear, Atlassian이 직접 낸 연결 도구. 독립된 사용 후기가 없다 |
+| 비추천 | commit-commands | 말로 시키기와 `/ship`으로 같은 일이 된다 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| Claude Tag (Slack에서 클로드 부르기, https://claude.com/docs/claude-tag) | Team·Enterprise 요금제 전용 |
+| Claude Ship (https://code.claude.com/docs/en/claude-ship.md) | 조직용. ship-command의 "비슷한 것"에만 적음 |
+| 공식 목록의 github(MCP), gitlab, slack, asana, gitkraken, mergify | github은 gh-cli에서 비교. 나머지는 근거를 찾지 못함 |
+| ccpm (https://github.com/automazeio/ccpm) | 별은 많지만 써 본 글이 없고 기획 분야에 가까움 |
+| git 위험 명령을 막는 훅들 (git-guardrails, guard, safety-net, raven-guard) | 보안 분야 |
+| 커뮤니티 목록의 babysit-pr, gate-and-ship, pr-comments-resolver, commit-plugin, claude-jira-skill, linear-claude-skill | 기본 기능이나 공식 연결 도구와 겹침 |
+
+### 확인하지 못한 것
+
+- 열지 못한 페이지(403): medium.com의 글 하나, thehackernews.com, wikidocs.net/345667
+- `/ship`이 처음 들어간 날짜
+- Atlassian 플러그인에 훅이 있는지
+- 엇갈린 주장 둘(본문에 적음): MCP 도구의 토큰 부담이 큰지, GitHub Action이 PR을 직접 만드는지
+
+### 조사 중에 본 지시문
+
+- Atlassian 저장소 설명에 "에이전트에게 설정을 맡기라"는 붙여 넣기용 지시문이 있었다. 따르지 않았고 issue-tracker-mcp의 조심할 점에 적었다.
+
+## 기획·설계 (`planning`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | plan-mode | 실행 전에 계획만 세우는 기본 기능. 공식 문서가 큰 변경 전에 쓰라고 한다 |
+| 추천 | spec-interview | 클로드에게 인터뷰를 시켜 요구 문서를 만들고 새 세션에서 구현하는 방법 |
+| 지켜보기 | feature-dev | Anthropic의 일곱 단계 플러그인. 써 본 글을 찾지 못했고 superpowers와 겹친다 |
+| 지켜보기 | spec-kit | GitHub가 만든 요구 문서 중심 도구. 써 본 글은 대체로 "문서가 많고 무겁다" |
+| 지켜보기 | openspec | 한 기술 보고서가 "써 볼 만함"으로 올렸다. 클로드 코드로 오래 써 본 글은 찾지 못함 |
+| 지켜보기 | mattpocock-skills | 캐묻기 스킬을 써 본 글 둘이 좋다고 한다. superpowers와 겹친다 |
+| 지켜보기 | bmad-method | 작은 프로젝트에서 써 본 두 사람이 "코드까지 너무 오래 걸린다"고 했다 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| Task Master (https://github.com/eyaltoledano/claude-task-master) | 써 본 글을 열지 못했고 마지막 판이 2026-03-31 |
+| planning-with-files (https://github.com/OthmanAdi/planning-with-files) | 훅을 여섯 가지 걸고, 독립된 후기를 찾지 못함 |
+| get-shit-done (https://github.com/gsd-build/get-shit-done) | 저장소가 보관 처리됨(마지막 변경 2026-05-31) |
+| ccpm, Agent OS, cc-sdd, spec-workflow-mcp | 같은 자리의 도구인데 근거가 더 약함 |
+| compound-engineering, addyosmani/agent-skills | 기획 부분만 따로 조사하지 못함 |
+| 설계 결정 기록(ADR) 전용 스킬들 | 커뮤니티 것만 있고 후기가 없음 |
+| Kiro, Traycer | 클로드 코드용이 아님 |
+| `/ultraplan` | 공식 명령 목록에 없어졌다고 적혀 있음 |
+
+### 확인하지 못한 것
+
+- 열지 못한 페이지: Medium의 계획 모드 글(403), Task Master 레딧 글
+- spec-kit, openspec, bmad-method가 설치할 때 설정 파일이나 CLAUDE.md를 고치는지 (확인 에이전트에게 다시 보게 함)
+- 효과를 숫자로 잰 자료는 어느 것에서도 찾지 못함
+
+### 조사 중에 본 지시문
+
+- OpenSpec, planning-with-files, Task Master, BMAD의 저장소 설명에 "이 설치 지시문을 코딩 도구에 붙여 넣으라"는 안내가 있었다. 따르지 않았다.
+
+## 보안 (`security`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | bash-sandbox | 터미널 명령을 운영체제가 울타리에 가두는 기본 기능. 권한 규칙의 빈틈을 막는다. 직접 써 본 글은 찾지 못함 |
+| 지켜보기 | security-review-command | 기본 명령 `/security-review`. 한 보안 회사의 시험에서 복잡한 문제를 놓쳤다 |
+| 지켜보기 | claude-security | Anthropic의 정밀 검사 플러그인. 비용 숫자와 써 본 평이 없다 |
+| 지켜보기 | plugin-vetting | 플러그인을 깔기 전에 무엇을 읽어 볼지 정리한 방법 |
+| 지켜보기 | cc-safety-net | 위험한 명령을 막는 커뮤니티 훅. 독립된 평이 없다 |
+| 지켜보기 | gitleaks | 커밋에 섞인 비밀값 찾기. 새 기능 개발이 멈췄다 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| 개발 컨테이너, 샌드박스 실행기 (https://code.claude.com/docs/en/sandbox-environments.md) | bash-sandbox의 "비슷한 것"에만 적음 |
+| 자동 모드 설정 | 클로드 설정 분야에 가까움 |
+| destructive_command_guard (https://github.com/Dicklesworthstone/destructive_command_guard) | 라이선스에 사용 제한 조항이 있고 다 읽지 못함 |
+| Trail of Bits 설정 묶음 (https://github.com/trailofbits/claude-code-config) | 확인 창을 끈 방식을 전제로 함 |
+| GitGuardian ggshield, Snyk agent-scan, Cisco skill-scanner | 회사 제품. 계정이 필요하거나 내용을 바깥으로 보냄 |
+| 공식 목록의 보안 회사 플러그인 (Semgrep, SonarQube, Aikido 등) | 각 회사 계정이 전제 |
+
+### 확인하지 못한 것
+
+- `/security-review`가 검토 중에 코드를 실행하는지
+- cc-safety-net의 설치 명령이 설정 파일을 직접 고치는지
+- gitleaks 개발이 멈춘 이유가 엇갈림: 저장소는 "기능 완성", 한 기사는 "만든 사람이 저장소 통제권을 잃음". 저장소 설명을 따랐다.
+
+### 조사 중에 본 지시문
+
+- cc-safety-net 저장소 설명의 첫 설치법이 "AI에게 이 설치 문서를 읽고 따르게 하라"는 한 줄이었다. 따르지 않았고 설명 파일의 조심할 점에 적었다.
+
+### 이미 있던 설명 파일에서 고칠 것
+
+- 권한 설정 틀: ".env는 읽지 못한다"고 적었는데, 읽기 금지 규칙은 터미널 명령(`grep -r` 등)으로 읽는 것까지 막지 못할 수 있다. 확인 에이전트에게 공식 문서의 정확한 문장을 보게 했다.
+
+## 웹 서비스 (`web`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | browser-check | 클로드가 브라우저로 화면을 직접 확인하는 기본 기능들(앱 안 브라우저, 크롬 연결, `/verify`) |
+| 추천 | chrome-devtools-mcp | 기본 기능에 없는 성능·네트워크·메모리 진단. 쓰임새를 좁혀 추천. 사용 통계를 구글로 보내는 것이 기본 |
+| 지켜보기 | context7 | 최신 라이브러리 문서를 가져다주는 도구. 효과를 잰 자료가 없고 2026년에 보안 사고가 있었다 |
+| 지켜보기 | figma-mcp | 디자인 파일을 코드로 옮기는 연결 도구. 무료 횟수가 매우 적다 |
+| 지켜보기 | supabase-plugin | 데이터베이스 서비스 연결. 읽기 전용으로 좁히는 옵션이 기본 주소에 없다 |
+| 지켜보기 | design-command | 기본 명령 `/design`. 나온 지 얼마 안 됨 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| vercel 플러그인 (https://github.com/vercel/vercel-plugin) | 세션 시작 훅 4개와 기본으로 켜진 사용 통계. Vercel 사용자 전용 |
+| modern-web-guidance (https://github.com/GoogleChrome/modern-web-guidance) | 유망하지만 깔면 무엇이 도는지 끝까지 확인하지 못함. 다음 조사 후보 |
+| firebase, neon, prisma, planetscale, laravel-boost, cloudflare, netlify-skills, stripe, browser-use, superdesign | 공식 목록의 한 줄 설명만 봄 |
+
+### 확인하지 못한 것
+
+- 저장소 전체 파일 목록(GitHub 조회 한도에 걸림). 훅 폴더가 있는지는 맨 위 폴더 목록으로만 봤다.
+- 열지 못한 글: Context7 무료 한도 축소를 다룬 글 등 4개
+- 엇갈린 주장(본문에 적음): Figma 무료 횟수(공식 문서 월 20번, 저장소 설명 월 6번), Context7에 로그인이 필요한지, `/design`에 필요한 판
+
+### 조사 중에 본 지시문
+
+- Context7 저장소에 "CLAUDE.md에 늘 Context7을 쓰라는 규칙을 넣으라"는 안내가 있었다. 따르지 않았다.
