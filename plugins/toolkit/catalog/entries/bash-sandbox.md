@@ -2,7 +2,7 @@
 id: bash-sandbox
 name: 명령 샌드박스 (/sandbox)
 kind: method
-categories: [security]
+categories: [security, infra]
 verdict: recommended
 evidence: official
 tried: 조사만 함

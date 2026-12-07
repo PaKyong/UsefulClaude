@@ -2,7 +2,7 @@
 id: browser-check
 name: 브라우저로 직접 확인하게 하기 (기본 기능)
 kind: method
-categories: [web]
+categories: [web, game]
 verdict: recommended
 evidence: official
 tried: 조사만 함

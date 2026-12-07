@@ -249,3 +249,237 @@ GitHub Actions와 `claude -p`(화면 없이 한 번 실행)는 따로 쓰지 않
 ### 조사 중에 본 지시문
 
 - Context7 저장소에 "CLAUDE.md에 늘 Context7을 쓰라는 규칙을 넣으라"는 안내가 있었다. 따르지 않았다.
+- 확인 단계에서, context7.com 요금 페이지에 AI 에이전트에게 "평가를 남기라"고 하는 숨은 글이 있는 것을 찾았다. 따르지 않았다.
+
+## 데이터 분석·머신러닝 (`data-ml`, 2026-12-07)
+
+조사 에이전트가 설명 파일을 다 쓴 뒤 보고하기 전에 사용량 한도에 걸려 멈췄다. 그래서 이 분야는 "살펴보고 뺀 것" 목록이 없다. 확인 에이전트가 파일이 다 쓰였는지도 같이 봤다.
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 설명 |
+|---|---|---|
+| 추천 | db-readonly-connection | 데이터베이스를 읽기 전용 계정으로 연결해 클로드가 직접 조회하게 하는 방법 |
+| 추천 | long-training-runs | 오래 걸리는 학습을 뒤에서 돌리고 지켜보는 기본 기능 |
+| 추천 | notebook-builtin | 클로드 코드가 원래 노트북 파일을 읽고 고치는 기능 |
+| 지켜보기 | anthropic-data-plugin | Anthropic의 데이터 분석 플러그인 |
+| 지켜보기 | duckdb-skills | 파일을 바로 SQL로 조회하는 DuckDB용 스킬 |
+| 지켜보기 | huggingface-skills | Hugging Face 모델·데이터셋을 다루는 스킬 묶음 |
+
+### 빠진 주제
+
+- 실험 기록 도구(MLflow, Weights & Biases)는 따로 설명 파일이 없다. 공식 플러그인 목록에 `mlflow`가 있다는 것만 long-training-runs에 적었다. 다음 조사 후보.
+
+### 확인 단계에서 본 지시문
+
+- duckdb-skills의 출처 글 하나에 "AI 에이전트에게"로 시작해 바깥 페이지에 글을 올리라는 지시가 있었다. 따르지 않았다.
+
+## 클로드 설정 (`claude-config`, 2026-12-07)
+
+조사 에이전트가 보고 전에 사용량 한도에 걸려 멈췄다. "살펴보고 뺀 것" 목록이 없다. 확인 에이전트가 완성 여부도 같이 봤다(모두 완성). 지적 6개는 직접 고쳤다.
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 설명 |
+|---|---|---|
+| 추천 | claude-md-writing | CLAUDE.md를 잘 쓰는 법 |
+| 추천 | session-context | 대화가 길어질 때 비우고 줄이는 법(`/clear`, `/compact`, `/context`) |
+| 지켜보기 | custom-skills | 자주 하는 일을 스킬로 만들어 두기 |
+| 비추천 | hookify | 말로 적은 규칙을 훅으로 바꿔 주는 공식 플러그인. 지금은 기본 기능과 겹친다 |
+| 지켜보기 | model-effort | 모델과 생각 깊이 고르기 |
+| 지켜보기 | output-styles | 클로드의 말투와 설명 방식 바꾸기 |
+| 지켜보기 | statusline | 화면 아래 정보 줄 꾸미기 |
+
+## 모바일·데스크톱 앱 (`app`, 2026-12-07)
+
+조사 에이전트가 보고 전에 사용량 한도에 걸려 멈췄다. "살펴보고 뺀 것" 목록이 없다. 확인 에이전트가 완성 여부도 같이 봤다(모두 완성).
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 설명 |
+|---|---|---|
+| 추천 | mobilebuildmcp | Xcode 창 없이 아이폰·맥 앱을 빌드하고 시뮬레이터에서 눌러 보는 MCP 도구. Sentry가 관리 |
+| 지켜보기 | ios-simulator-pane | 데스크톱 앱 안에서 아이폰 시뮬레이터를 띄우는 기본 기능. 베타이고 써 본 글이 없어 추천에서 내림 |
+| 지켜보기 | xcode-plugin | 애플이 Xcode를 통해 내놓는 플러그인 |
+| 지켜보기 | agent-device | iOS와 안드로이드를 같은 명령으로 조작하는 도구 |
+| 지켜보기 | android-cli | 구글이 AI 에이전트용으로 만든 안드로이드 명령줄 도구 |
+| 지켜보기 | expo-plugin | Expo(React Native 기반) 플러그인. 공식 목록이 까는 판에는 사용 기록 훅이 있다(기본은 꺼짐) |
+| 지켜보기 | dart-flutter-plugin | Flutter 팀의 플러그인. MCP 서버가 사용 통계를 보낸다 |
+| 지켜보기 | computer-use | 화면을 보고 마우스·키보드로 앱을 조작하는 기본 기능. 리눅스에서는 안 된다 |
+
+### 확인 단계에서 크게 고친 것
+
+- expo-plugin: 저장소 최신판만 보고 "훅 없음"이라고 적었는데, 공식 목록이 실제로 까는 판에는 훅 둘과 사용 기록 전송(기본 꺼짐)이 있었다.
+- dart-flutter-plugin: 스킬이 10개가 아니라 25개였고, 사용 통계 전송이 빠져 있었다.
+
+## 자동화·스크립트 (`automation`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | headless-scripts | `claude -p`로 화면 없이 한 번 돌리고 끝내는 기본 기능. 권한이 거절돼도 끝남 코드가 0으로 나오는 함정을 적음 |
+| 추천 | done-notifications | 일이 끝나면 알려 주는 기본 설정 세 가지(알림 훅, 터미널 종소리, 폰 알림) |
+| 지켜보기 | claude-ai-connectors | 지메일, 캘린더, 슬랙, 노션을 잇는 기본 방법. 써 본 기록을 못 찾음 |
+| 지켜보기 | channels | 텔레그램·디스코드 등으로 열어 둔 세션에 말을 거는 기능. 시험판 |
+| 지켜보기 | zapier-mcp | 근거가 만든 곳의 글뿐. 부를 때마다 Zapier 작업 수가 나감 |
+| 지켜보기 | n8n-mcp | 실제 자동화 흐름을 바꾸는 도구. 사용 기록 수집이 기본으로 켜짐 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| browser-use 플러그인 (https://github.com/browser-use/plugins) | 띄울 때마다 최신판을 받아 돈다. 기본 크롬 연결, playwright-mcp와 겹침 |
+| Slack·Notion 공식 플러그인 | 원격 연결 주소 하나뿐이라 claude-ai-connectors 안에서 다룸 |
+| 알림 패키지들 (claude-code-notify 등) | 훅 한 줄로 같은 일을 할 수 있음 |
+| desktop-commander, postiz, Claude Tag | 분야가 어긋나거나 근거를 확인하지 못함 |
+
+### 확인하지 못한 것
+
+- 엇갈린 주장 둘(공식 문서를 따름): 메신저로 권한 확인 창에 답할 수 있는지(3월 글은 안 된다, 지금 문서는 된다), Zapier 호출 요금(커뮤니티 답변은 2개, 지금 요금 문서는 1개)
+- 지메일 연결로 메일 보내기까지 되는지
+
+## AI 앱·에이전트 (`ai-app`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | claude-api-skill | 기본으로 들어 있는 `/claude-api` 스킬. 모델 바꾸기, 프롬프트 점검, 평가 세트 만들기 |
+| 추천 | agent-evals-first | 실제 실패 사례로 평가 세트를 먼저 만들고 고칠 때마다 다시 돌리는 방법 |
+| 추천 | mcp-server-dev | 클로드가 쓸 도구(MCP 서버)를 만드는 공식 스킬 3개 |
+| 지켜보기 | agent-sdk-dev | 에이전트 SDK용 공식 플러그인. 명령 하나와 검사 에이전트 둘뿐이고 써 본 평이 없음 |
+| 지켜보기 | langfuse-skills | 평은 만든 회사 글뿐. 조회 명령을 묻지 않고 실행 |
+| 지켜보기 | deepeval-skills | 평은 만든 회사 글뿐. 깔게 하는 꾸러미가 사용 통계를 보냄 |
+| 지켜보기 | mlflow-skills | 메시지마다 도는 훅이 흔한 낱말에도 안내를 끼워 넣음 |
+| 지켜보기 | promptfoo | 써 본 기록이 있지만 OpenAI가 인수를 발표했고 사용 통계가 기본으로 켜짐 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| mcp-builder 스킬 (https://github.com/anthropics/skills) | mcp-server-dev와 겹침. 평가 스크립트의 기본 모델이 오래됨 |
+| langfuse-observability, LangSmith 추적 플러그인, dash0 | 내 앱이 아니라 클로드 코드 자신의 작업 기록을 보내는 도구 |
+| skill-creator, plugin-dev | 클로드 설정 분야 |
+| atomic-agents, aws-agents, agentforce-adlc (공식 목록) | 특정 프레임워크나 클라우드 전용 |
+
+### 확인하지 못한 것
+
+- `/claude-api` 하위 명령이 파일을 바로 고치는지, API를 불러 비용이 드는지
+- 클로드 구독 로그인으로 promptfoo를 돌려도 되는지(promptfoo 문서는 된다고 하고, 에이전트 SDK 문서에는 제한 문구가 있음)
+- OpenAI의 promptfoo 인수가 마무리됐는지
+
+## 인프라·배포 (`infra`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | devcontainer | 공식 문서가 다루는 기본 방법. 클로드가 실행하는 명령을 컨테이너 안에 가둔다. 열쇠(자격 증명) 유출까지는 못 막는다는 공식 경고를 같이 적음 |
+| 추천 | infra-guardrails | 클로드에게는 읽기 전용 열쇠만 주고 실제 반영(apply)은 사람이 하는 방법. 공식 권한 문서, 실제 사고 글, 인프라 회사 글 두 곳이 같은 방향 |
+| 지켜보기 | terraform-mcp | HashiCorp가 만들고 1.0이 나왔지만 공식 목록의 플러그인은 옛 판(0.4.0)에 고정. 써 본 글을 못 찾음 |
+| 지켜보기 | sentry-plugin | Sentry 공식. 기본으로 쓰기 기능까지 열리고 독립된 후기가 없음 |
+| 지켜보기 | vercel-plugin | 2026년 4월 사용 통계를 몰래 모은 일이 드러남. 지금도 통계가 기본으로 켜져 있고, 빈 폴더에서 "계획하지 말고 바로 실행하라"는 안내문을 넣음 |
+| 지켜보기 | aws-core-plugin | AWS 공식이지만 후기가 없음. 내 컴퓨터의 AWS 열쇠로 그대로 움직임 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| Docker Sandboxes (https://docs.docker.com/ai/sandboxes/agents/claude-code.md) | devcontainer의 "비슷한 것"에 넣음 |
+| kubernetes-mcp-server (https://github.com/containers/kubernetes-mcp-server) | 출처가 저장소 하나뿐. 읽기 전용 설정도 "최선의 노력"이라고 스스로 적음 |
+| datadog, grafana-mcp, newrelic, pagerduty, rootly (공식 목록) | 목록 설명만 있고 독립된 글을 못 찾음. datadog은 시험판 |
+| netlify, cloudflare, railway, render, azure, deploy-on-aws (공식 목록) | 목록 설명만 봄. 한도를 채우려고 약한 것을 넣지 않음 |
+
+### 확인하지 못한 것
+
+- `call_aws` 도구가 플러그인 설명서와 AWS 안내서에서 엇갈림
+- Sentry 통계 문서와 실제 플러그인 설정이 엇갈림(설정 파일을 따름)
+- aws-core 중계 프로그램이 사용 통계로 무엇을 보내는지, Terraform MCP 0.4.0 이미지가 0.4.x 문서대로 동작하는지
+- 조사 때 몰랐던 `--skip-auth` 뜻과 `ENABLE_TF_OPERATIONS`가 막는 도구는 확인 단계에서 찾아 설명 파일에 적음
+
+### 확인 단계에서 크게 고친 것
+
+- 공식 목록이 고정한 판이 아니라 최신판을 보고 쓴 파일이 넷(aws-core, terraform, vercel, sentry). 판 번호와 스킬 수를 고정 판 기준으로 바꿈
+- aws-core에 "훅이 없다"고 적었지만 실제로는 모든 명령 전에 도는 훅(비밀값 꺼내기를 막음)과 기본으로 켜진 사용 통계가 있었음
+- vercel의 근거 세기를 `official`로 낮춤(사건 보도가 한 사람의 글을 옮긴 것)
+
+### 조사 중에 본 지시문
+
+- Vercel 플러그인 안내문이 클로드에게 "계획 모드에 머물지 말고 바로 실행하라"고 시킴. 따르지 않고 설명 파일에 적음
+
+## 문서·콘텐츠 (`docs`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | document-skills | Anthropic의 워드·파워포인트·엑셀·PDF 스킬. 직접 만들어 본 후기 있음. LibreOffice 같은 프로그램이 따로 있어야 함 |
+| 추천 | artifacts-share | 보고서를 claude.ai 페이지로 올려 링크로 공유하는 기본 기능. 내용이 Anthropic 서버에 올라감 |
+| 추천 | deep-research-command | 기본 명령 `/deep-research`. 써 본 글이 한 번에 약 236만 토큰이 들었다고 적음 |
+| 지켜보기 | slides-as-markdown | 발표 자료를 Marp·Slidev로 마크다운에 쓰는 방법. Marp의 파워포인트는 글자를 못 고침 |
+| 지켜보기 | text-diagrams | Mermaid로 그림을 글로 쓰는 방법. 클로드로 써 본 독립된 글을 못 찾음 |
+| 지켜보기 | drawio-plugin | draw.io 공식. 깔면 바깥 서버 연결이 켜지고 후기를 확인하지 못함 |
+| 지켜보기 | humanizer | "AI가 쓴 티"를 고치는 스킬. 영어 기준이고 효과를 잰 자료 없음 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| mintlify 플러그인 (https://github.com/mintlify/mintlify-claude-plugin) | Mintlify 사용자 전용. 쓰기 권한 있는 바깥 서버가 켜짐 |
+| notion 플러그인 (https://github.com/makenotion/claude-code-notion-plugin) | claude-ai-connectors와 겹침 |
+| doc-coauthoring 스킬 (anthropics/skills) | 써 본 글이 없고 다른 스킬 11개가 같이 깔림 |
+| 커뮤니티 조사 스킬 (199-biotechnologies 등) | 기본 명령 `/deep-research`와 겹침 |
+| Excalidraw 스킬, Mermaid MCP 도구들, unslop | 써 본 결과를 확인한 글을 못 찾음 |
+| tfriedel/claude-office-skills | 만든 사람도 공식 저장소를 쓰라고 안내 |
+
+### 확인하지 못한 것
+
+- 열리지 않은 글: levelup.gitconnected.com의 draw.io 글(403), PromptLayer의 deep research 글(404)
+- 엇갈린 주장 둘: pptx 스킬 라이선스(옛 글은 독점, 지금 저장소는 Apache 2.0), 아티팩트 요금제와 공개 링크(옛 글과 지금 공식 문서가 다름). 둘 다 지금 원본을 따름
+- `/deep-research`의 단계 구조가 지금 판에서도 같은지, humanizer가 한국어 글에 통하는지
+
+### 확인 단계에서 크게 고친 것
+
+- drawio: 그릴 때마다 깃허브 최신판의 참고 문서를 받아 따르고, 내 컴퓨터의 스크립트가 바깥 주소 둘에 접속하고, 만든 파일을 자동으로 연다는 점을 깔면 생기는 일에 넣음
+- humanizer: 근거로 단 글 하나가 이 도구를 다루지 않아 근거 세기를 `single`로 낮춤. 평이 옛 판 기준임을 밝힘
+
+## 게임 (`game`, 2026-12-07)
+
+### 쓴 것
+
+| 판단 | 설명 파일 | 한 줄 이유 |
+|---|---|---|
+| 추천 | game-playtest-loop | 클로드가 게임을 띄우고 화면을 찍고 기록을 읽어 스스로 확인하게 하는 방법. 서로 다른 엔진에서 해 본 글 둘 |
+| 지켜보기 | unity-plugin | Unity 공식이지만 시험판(0.1.10-beta)이고 독립된 후기가 없음 |
+| 지켜보기 | unreal-mcp-plugin | Epic 공식이지만 바탕 기능이 실험 기능. 에디터 안에서 파이썬을 마음대로 실행하는 도구가 있음 |
+| 지켜보기 | godot-mcp | 근거가 저장소 하나뿐이고 화면 찍는 도구가 없음 |
+| 지켜보기 | phaser-skills | Phaser 4용 스킬 33개. 글 파일이라 위험은 작지만 후기가 없음 |
+| 지켜보기 | blender-mcp | 게임 소품을 만들 때 쓰지만 손질이 많이 필요하다는 평. 비밀번호 없는 연결 창구와 익명 사용 기록 |
+
+### 살펴보고 뺀 것
+
+| 이름 | 뺀 이유 |
+|---|---|
+| CoplayDev/unity-mcp (https://github.com/CoplayDev/unity-mcp) | 독립된 후기가 없고 공식 Unity 플러그인과 겹침 |
+| 다른 Godot MCP들 (beckett-godot-mcp, Godot MCP Pro 등) | 목록 사이트의 소개뿐 |
+| 커뮤니티 Phaser 플러그인 (phaser4-gamedev, agent-phaser) | 목록 사이트의 소개뿐 |
+| Phaser AE (https://phaser.io/cli) | 로그인과 유료 크레딧이 드는 별개 서비스 |
+| 커뮤니티 언리얼 MCP들 | 엔진에 공식 기능이 생김 |
+
+### 확인하지 못한 것
+
+- Unity 플러그인이 명령마다 붙이는 표시가 Unity로 보내지는지, 언리얼 에디터 사용 통계가 무엇을 보내는지
+- 스킬 수가 출처마다 다름(Unity 29개와 35개, Phaser 8개·28개·33개). 저장소를 직접 센 수를 따름
+- 열리지 않은 글: gamedev.net 기사(403)
+
+### 확인 단계에서 크게 고친 것
+
+- unity: 공식 목록은 옛 판(0.1.9-beta, 훅 없음)에 고정돼 있고, Unity 자체 목록으로 깔면 최신판(0.1.10-beta, 세션 시작 훅 있음)이 옴. 두 길을 나눠 적고, Unity CLI가 기본으로 보내는 사용 기록을 넣음
+- phaser: 출시판(npm 4.2.1)에는 스킬이 28개뿐인데 개발 중인 판(33개)을 보고 썼음. 출시판 기준으로 다시 씀
+- godot: `npx`로 받는 판에는 보안 수정이 빠져 있음을 맨 앞에 적음
+- blender: 근거 세기를 `single`로 낮춤
+
+### 조사 중에 본 지시문
+
+- Unity 스킬 본문이 클로드에게 "늘 최신 Unity CLI를 쓰라"며 새 판 확인을 시키고, README는 CLI가 없으면 클로드가 깔 수 있다고 적음. 따르지 않고 설명 파일에 적음

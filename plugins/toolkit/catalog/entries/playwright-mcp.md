@@ -2,7 +2,7 @@
 id: playwright-mcp
 name: Playwright MCP (브라우저를 직접 눌러 보며 확인하기)
 kind: mcp
-categories: [quality, web]
+categories: [quality, web, game]
 verdict: watch
 evidence: multiple
 tried: 조사만 함

@@ -2,7 +2,7 @@
 id: cc-safety-net
 name: CC Safety Net (위험한 명령을 막는 훅)
 kind: plugin
-categories: [security]
+categories: [security, infra]
 verdict: watch
 evidence: single
 tried: 조사만 함
