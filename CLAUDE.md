@@ -43,11 +43,11 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 2026-12-07 기준.
 
 - 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀은 `plugins/toolkit/templates/project/permissions-guard.json`(묻기·금지)과 `permissions-allow.json`(허용)
-- 목록에 설명 파일 100개: 추천 34, 지켜보기 61, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 한 분야에 설명 파일 12개, 추천 3개까지고, 조사와 물어보기가 같이 쓴다. 새로 찾은 것이 이미 있는 것과 같은 일을 하면 약한 쪽을 뺀다(써 본 기록이 있는 것은 빼지 않고 제안만 한다). 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
+- 목록에 설명 파일 101개: 추천 34, 지켜보기 62, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 한 분야에 설명 파일 12개, 추천 3개까지고, 조사와 물어보기가 같이 쓴다. 새로 찾은 것이 이미 있는 것과 같은 일을 하면 약한 쪽을 뺀다(써 본 기록이 있는 것은 빼지 않고 제안만 한다). 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
 - 플러그인 `toolkit`으로 묶었다. 새 프로젝트에서 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 설치하는 법은 [README.md](README.md).
 - 어느 프로젝트에서든 `/toolkit:ask`로 도구나 방법이 쓸 만한지 묻는다. 목록에 없으면 조사해서 답하고 초안을 남긴다(`~/.claude/plugins/data/<플러그인 id>/drafts/`). 이 저장소에서 실행하면 쌓인 초안을 다른 에이전트가 다시 확인한 뒤 목록에 넣는다(커밋은 사람이 정한다).
 - 조사하는 법: [plugins/toolkit/catalog/RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md). 분야마다 에이전트 하나가 조사해 쓰고, 다른 에이전트가 출처를 다시 열어 확인한다.
-- 이 저장소에서 `/research`로 자동 조사를 손으로 돌린다. 지난번 뒤로 새로 나오거나 바뀐 것을 넣거나 고치고(한 번에 새것 5개, 고치는 것 5개까지), 보고서를 써서 `research/<날짜>` 브랜치에 커밋한다. 사람이 읽고 main에 합친다. 기준(어디까지 봤는지)은 [reports/research-state.json](reports/research-state.json)이고, 첫 기준은 2026-12-04다.
+- 이 저장소에서 `/research`로 자동 조사를 손으로 돌린다. 지난번 뒤로 새로 나오거나 바뀐 것을 넣거나 고치고(한 번에 새것 5개, 고치는 것 5개까지), 보고서를 써서 `research/<날짜>` 브랜치에 커밋한다. 사람이 읽고 main에 합친다. 기준(어디까지 봤는지)은 [reports/research-state.json](reports/research-state.json)이고, 첫 기준은 2026-12-04다. 2026-12-07에 처음 돌려 main에 합쳤다([보고서](reports/research-2026-12-07.md)). 지금 기준은 2026-12-07이다.
 
 앞으로 만들 것(자동 조사를 주 1회 예약 실행으로 바꾸기)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일), 2단계(14개 분야 첫 조사), 3단계(플러그인으로 묶고 세팅 명령 만들기), 4단계(물어보기 명령), 5단계 중 손으로 돌리는 조사 명령까지 했다. 몇 번 돌려 보고 보고서가 쓸 만하면 주 1회 예약 실행을 따로 계획한다(그때 클라우드 예약 실행이 `claude/` 브랜치에 푸시하는 것에 맞춰 브랜치 이름과 "푸시하지 않는다"를 고치고, 클라우드에서 GitHub와 웹 검색에 닿는지 확인한다).
 
