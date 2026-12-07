@@ -6,13 +6,24 @@
 
 ## 하는 법
 
-프로젝트 하나에만 적용하는 설정이다. 그 프로젝트의 `.claude/settings.json`에 둔다. 가져다 쓸 파일은 [templates/project/.claude/settings.json](../templates/project/.claude/settings.json)에 있다.
+프로젝트 하나에만 적용하는 설정이다. 그 프로젝트의 `.claude/settings.json`에 둔다. 틀은 두 파일로 나뉘어 있다.
+
+- [permissions-guard.json](../plugins/toolkit/templates/project/permissions-guard.json): 묻기(`ask`)와 금지(`deny`). 막기만 하므로 클로드에게 맡겨도 된다.
+- [permissions-allow.json](../plugins/toolkit/templates/project/permissions-allow.json): 허용(`allow`). 클로드의 권한이 넓어지므로 사람이 직접 넣는다.
+
+넣을 때는 합치기 스크립트를 쓴다. 이미 있는 설정은 그대로 두고 없는 규칙만 더한다. 설정 파일이 아직 없어도 같은 명령을 쓴다. 이 저장소에서 실행할 때의 꼴:
 
 ```bash
-mkdir -p .claude && cp templates/project/.claude/settings.json .claude/settings.json
+python3 plugins/toolkit/scripts/merge_settings.py plugins/toolkit/templates/project/permissions-guard.json .claude/settings.json
 ```
 
-파일 내용은 목록 세 개다.
+```bash
+python3 plugins/toolkit/scripts/merge_settings.py plugins/toolkit/templates/project/permissions-allow.json .claude/settings.json
+```
+
+스크립트는 더할 규칙을 먼저 보여 주고 `y`를 쳐야 쓴다. 둘째 명령(허용 목록)은 터미널에서 사람이 직접 실행할 때만 쓴다. 다만 이 검사는 실수를 막는 장치일 뿐 벽은 아니다. 클로드가 허용 목록을 넣지 못하게 하는 진짜 장치는 세팅 명령의 규칙과 클로드 코드의 확인 창이다. 다른 프로젝트에서 플러그인으로 쓸 때는 `/toolkit:setup`이 실제 경로를 넣은 명령을 보여 준다.
+
+두 틀을 합치면 목록 세 개가 된다.
 
 ```json
 {
@@ -52,8 +63,9 @@ mkdir -p .claude && cp templates/project/.claude/settings.json .claude/settings.
 
 - **처음 생각이 틀렸다.** `git status`, `ls`를 허용 목록에 넣으려 했는데, 공식 문서를 보니 이미 묻지 않는 명령이었다. 넣어도 달라지는 게 없다. 그래서 실제로 확인 창이 뜨는 명령(커밋, 브랜치 만들기)만 넣었다.
 - **넣을 명령은 실제 작업에서 골랐다.** 이날 폴더 구조를 만들고 커밋하면서 쓴 명령 중 읽기 전용이 아닌 것은 `git checkout -b`, `git add`, `git commit`, `git merge`, `git branch -d`, `git push`였다. 앞의 셋은 허용, 푸시는 묻기로 정했고, 합치기와 브랜치 지우기는 드물게 써서 기본값(물어봄)으로 뒀다.
-- **적용은 사람이 한다.** 클로드가 자기 권한을 스스로 넓히지 않도록, 클로드는 틀 파일만 만들고, `.claude/settings.json`으로 복사하는 것은 사람이 위의 명령으로 한다. 다른 프로젝트에 옮길 때와 같은 방법이라 복사 절차도 같이 확인된다.
+- **적용은 사람이 한다.** 클로드가 자기 권한을 스스로 넓히지 않도록, 클로드는 틀 파일만 만들고, `.claude/settings.json`에 넣는 것은 사람이 한다. 처음에는 `cp`로 복사했다(아래 "나중에 알게 된 것").
 - **나중에 알게 된 것 (2026-12-07).** 처음에는 읽기 금지 규칙이 비밀 파일을 "아예 못 읽게" 한다고 적었다. 보안 분야를 조사하다가 공식 문서에 빈틈이 적혀 있는 것을 보고 고쳤다. 같은 날 브랜치 전체 검토에서 두 가지를 더 고쳤다. "푸시는 항상 묻는다"도 실제보다 센 말이었고(위 규칙), 처음 틀의 `Read(./.env)`는 하위 폴더의 `.env`를 막지 못했다. 그래서 틀을 `Read(**/.env)` 꼴로 바꿨다.
+- **나중에 알게 된 것 (2026-12-07, 3단계).** `cp`로 복사하면 그 프로젝트에 이미 있던 설정이 지워진다. 그래서 틀을 묻기·금지와 허용 둘로 나누고, 없는 규칙만 더하는 합치기 스크립트로 바꿨다.
 - **아직 확인 못 한 것.** 이 세션은 자동 모드(클로드가 스스로 판단해 진행하고 확인 창이 거의 안 뜨는 방식)여서, 확인 창이 얼마나 줄었는지는 재 보지 못했다. 수동 모드로 작업할 때 다시 확인해야 한다. JSON 문법 검사만 통과시켰다.
 
 ## 근거

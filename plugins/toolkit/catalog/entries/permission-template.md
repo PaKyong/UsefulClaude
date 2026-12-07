@@ -7,7 +7,7 @@ verdict: recommended
 evidence: official
 tried: 이 저장소에 적용 (2026-12-04). 확인 창이 실제로 줄어드는지는 아직 못 봄
 summary: 커밋은 묻지 않고, 푸시는 묻고, 비밀 파일은 클로드의 읽기 도구로 못 읽게 하는 프로젝트 권한 설정. 완전한 벽은 아니다
-install: templates/project/.claude/settings.json 을 프로젝트의 .claude/settings.json 으로 복사 (이미 설정이 있으면 덮어쓰지 말고 합친다)
+install: 세팅 명령(/toolkit:setup)에서 고르면 묻기·금지 규칙은 확인받고 넣고, 허용 목록은 사람이 터미널에서 실행할 명령을 보여 준다. 손으로 할 때는 python3 plugins/toolkit/scripts/merge_settings.py plugins/toolkit/templates/project/permissions-guard.json .claude/settings.json 와 같은 꼴로 permissions-allow.json 을 한 번 더 (없는 규칙만 더한다)
 grants: git add, git commit, 새 브랜치 만들기를 확인 창 없이 실행한다. 보통 쓰는 꼴의 푸시는 묻는다(`git -C . push` 같은 꼴은 못 잡는다). 어느 폴더에 있든 .env, .env.*, secrets/ 는 클로드의 파일 읽기 도구와 cat 같은 흔한 명령으로는 읽지 못한다(grep -r 이나 스크립트로는 읽힐 수 있다)
 scope: project
 sources:
@@ -43,7 +43,7 @@ checked: 2026-12-07
 - **푸시 묻기도 빈틈이 있다.** 공식 문서에 따르면 `Bash(git push *)`는 `git -C . push origin main`이나 `git -c ... push` 꼴은 잡지 못하고, 이런 명령 규칙은 "보안 경계가 아니다". 꼭 막아야 하면 GitHub의 브랜치 보호를 같이 쓴다.
 - `.env.*` 규칙은 `.env.example`도 막는다. 예시 파일을 읽혀야 하면 그 줄을 좁힌다.
 - 허용 목록은 클로드의 권한을 넓히는 것이라 사람이 직접 복사해서 넣는다.
-- 이미 `.claude/settings.json`이 있는 프로젝트에 그대로 복사하면 기존 설정이 지워진다. 필요한 줄만 합친다.
+- 틀은 두 파일이다. 묻기·금지(`permissions-guard.json`)는 클로드가 확인받고 넣을 수 있고, 허용(`permissions-allow.json`)은 사람이 넣는다. 합치기 스크립트는 기존 설정을 지우지 않고 없는 규칙만 더한다.
 - 자동 모드(클로드가 스스로 판단해 진행하는 방식)에서는 원래 확인 창이 거의 안 떠서, 이 설정의 효과가 잘 드러나지 않는다.
 
 ## 비슷한 것
