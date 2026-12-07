@@ -4,6 +4,58 @@
 
 조사 방법은 [RESEARCH.md](../plugins/toolkit/catalog/RESEARCH.md)에 있다. 분야마다 에이전트 하나가 조사해서 쓰고, 다른 에이전트가 출처를 다시 열어 확인했다. 조사한 것은 모두 "조사만 함"이다. 써 본 것이 아니다.
 
+## 요약 (2026-12-07)
+
+14개 분야를 모두 한 번씩 조사했다. 설명 파일은 100개이고 추천 34, 지켜보기 61, 비추천 5다. 비어 있는 분야는 없다. 모두 "조사만 함"이고, 이 저장소에서 써 본 것은 superpowers 하나와 권한 설정 틀뿐이다.
+
+### 분야별 수
+
+한 설명 파일이 여러 분야에 걸칠 수 있어서 합이 100보다 크다. 한도는 분야마다 8개, 추천 3개다.
+
+| 분야 | 설명 파일 | 추천 |
+|---|---|---|
+| 기획·설계 (`planning`) | 8 | 3 |
+| 코드 품질 (`quality`) | 8 | 3 |
+| git·협업 (`git`) | 8 | 3 |
+| 보안 (`security`) | 8 | 3 |
+| 웹 서비스 (`web`) | 8 | 3 |
+| 모바일·데스크톱 앱 (`app`) | 8 | 1 |
+| 데이터 분석·머신러닝 (`data-ml`) | 6 | 3 |
+| AI 앱·에이전트 (`ai-app`) | 8 | 3 |
+| 자동화·스크립트 (`automation`) | 7 | 3 |
+| 인프라·배포 (`infra`) | 8 | 3 |
+| 문서·콘텐츠 (`docs`) | 8 | 3 |
+| 게임 (`game`) | 8 | 2 |
+| 클로드 설정 (`claude-config`) | 8 | 3 |
+| 팀·역할 나누기와 자동화 (`teams`) | 8 | 3 |
+
+### 어느 프로젝트든 먼저 볼 추천 다섯
+
+1. [권한 설정 틀](../plugins/toolkit/catalog/entries/permission-template.md): 커밋은 묻지 않고 푸시는 늘 묻고 비밀 파일은 못 읽게 한다. 새 프로젝트마다 가장 먼저 깔 것.
+2. [sandbox(명령 울타리)](../plugins/toolkit/catalog/entries/bash-sandbox.md): 권한 설정만으로는 비밀 파일 읽기를 다 막지 못한다. 운영체제 수준에서 그 틈을 막는 기본 기능이다.
+3. [스스로 확인하게 하기](../plugins/toolkit/catalog/entries/check-loop.md): "다 됐다"고 말하기 전에 테스트를 돌리게 하는 방법. 공식 권장 사항 문서가 내세우는 세 줄기 가운데 하나다.
+4. [역할별 서브에이전트](../plugins/toolkit/catalog/entries/role-subagents.md): "팀마다 스킬 따로"를 깔 것 없이 기본 기능으로 한다.
+5. [superpowers](../plugins/toolkit/catalog/entries/superpowers.md): 바로 만들지 않고 질문, 설계, 계획 순서를 밟게 한다. 이 저장소에서 써 보니 처음 생각과 다른 요구가 드러났다.
+
+### 이 저장소에 바로 적용해 볼 것
+
+- [done-notifications](../plugins/toolkit/catalog/entries/done-notifications.md): 조사 에이전트를 오래 돌릴 때 끝나면 알림이 오게 한다.
+- [bash-sandbox](../plugins/toolkit/catalog/entries/bash-sandbox.md): [권한 설정 정리 글](../docs/permissions.md)에 적은 "읽기 막기의 틈"을 실제로 막아 본다.
+- [headless-scripts](../plugins/toolkit/catalog/entries/headless-scripts.md)와 [scheduled-runs](../plugins/toolkit/catalog/entries/scheduled-runs.md): 설계 문서의 5단계(정해진 때마다 자동 조사)를 만들 때 바탕이 된다.
+- 검사 스크립트(`catalog.py check`)에 "분야마다 8개, 추천 3개" 한도 검사를 넣는다. 이번에 여러 분야에 걸친 설명 파일 때문에 네 분야가 한도를 넘었고, 사람이 세어서 찾았다.
+
+### 조사하면서 배운 것
+
+- 확인 에이전트가 거의 모든 분야에서 고칠 것을 찾았다. 가장 흔한 것은 출처에 없는 주장, 기능 소개 글을 "써 본 글"이라고 부른 것, 깔면 생기는 일(훅, 바깥 연결, 사용 통계)을 빠뜨린 것, 공식 목록이 실제로 까는 판이 아니라 최신판을 보고 쓴 것이다. 모두 [RESEARCH.md](../plugins/toolkit/catalog/RESEARCH.md)의 규칙으로 옮겼다.
+- 분야 하나에 조사 25만~33만, 확인 14만~25만, 고치기 10만~13만 토큰쯤 들었다.
+- 페이지 안에서 클로드에게 무언가를 시키는 글을 여러 번 봤다(분야별 "조사 중에 본 지시문"). 따르지 않고 기록만 했다.
+
+### 빠진 것과 확인하지 못한 것
+
+- 데이터 분석·머신러닝, 클로드 설정, 모바일·데스크톱 앱 세 분야는 조사 에이전트가 사용량 한도에 걸려 멈춰서 "살펴보고 뺀 것" 목록이 없다.
+- 실험 기록 도구(MLflow 기록 기능, W&B)를 따로 다룬 설명 파일이 없다.
+- 분야별 "확인하지 못한 것"에 열리지 않은 페이지와 엇갈린 주장을 적었다. 엇갈리면 지금의 공식 문서나 저장소를 따랐다.
+
 ## 조사 전에 쓴 것 (2026-12-04)
 
 이 컴퓨터에 깔려 있던 플러그인 6개와 권한 설정 틀. 추천 4(superpowers, security-guidance, frontend-design, 권한 설정 틀), 비추천 3(code-review 플러그인, code-simplifier, ralph-loop). 비추천 셋은 기본 명령(`/code-review`, `/simplify`, `/goal`)과 겹친다.

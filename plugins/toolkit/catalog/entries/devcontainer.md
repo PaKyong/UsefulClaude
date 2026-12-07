@@ -2,7 +2,7 @@
 id: devcontainer
 name: 개발 컨테이너 안에서 클로드 돌리기 (dev container)
 kind: method
-categories: [infra, security]
+categories: [infra]
 verdict: recommended
 evidence: official
 tried: 조사만 함

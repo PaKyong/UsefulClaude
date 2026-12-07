@@ -2,7 +2,7 @@
 id: worktree-sessions
 name: 작업 폴더를 나눠 세션 여럿 같이 돌리기
 kind: method
-categories: [teams, git]
+categories: [git]
 verdict: watch
 evidence: official
 tried: 조사만 함

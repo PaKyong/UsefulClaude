@@ -2,7 +2,7 @@
 id: infra-guardrails
 name: 인프라는 읽기 전용 열쇠와 "계획 먼저"로 다루기
 kind: method
-categories: [infra, security]
+categories: [infra]
 verdict: recommended
 evidence: multiple
 tried: 조사만 함

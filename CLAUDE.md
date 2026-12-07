@@ -36,13 +36,13 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 
 ## 현재 상태
 
-2026-12-04 기준.
+2026-12-07 기준.
 
 - 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀 파일은 `templates/project/.claude/settings.json`
-- 목록에 설명 파일 15개: 추천 7, 지켜보기 5, 비추천 3. 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md). 분야 조사는 "팀·역할 나누기와 자동화" 하나만 했고 나머지 13개는 아직이다. 조사 기록은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
+- 목록에 설명 파일 100개: 추천 34, 지켜보기 61, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
 - 조사하는 법: [plugins/toolkit/catalog/RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md). 분야마다 에이전트 하나가 조사해 쓰고, 다른 에이전트가 출처를 다시 열어 확인한다.
 
-앞으로 만들 것(초기 세팅 명령, 자동 조사, 물어보기 명령)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일)와 2단계의 시험 조사(한 분야)까지 했다. 다음은 나머지 13개 분야 조사다.
+앞으로 만들 것(초기 세팅 명령, 자동 조사, 물어보기 명령)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일)와 2단계(14개 분야 첫 조사)까지 했다. 다음은 3단계(플러그인으로 묶고 초기 세팅 명령 만들기)다.
 
 ## 설명 파일을 고친 뒤 실행할 것
 

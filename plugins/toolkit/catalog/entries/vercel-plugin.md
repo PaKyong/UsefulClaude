@@ -2,7 +2,7 @@
 id: vercel-plugin
 name: Vercel 플러그인
 kind: plugin
-categories: [infra, web]
+categories: [infra]
 verdict: watch
 evidence: official
 tried: 조사만 함
