@@ -55,7 +55,13 @@ def _unquote(text: str) -> str:
 def parse_entry(path: Path) -> dict:
     """설명 파일 하나를 읽어 맨 위 항목들과 본문(_body), 경로(_path)를 돌려준다."""
     path = Path(path)
-    lines = path.read_text(encoding="utf-8").splitlines()
+    return parse_entry_text(path.read_text(encoding="utf-8"), path)
+
+
+def parse_entry_text(text: str, path: Path) -> dict:
+    """설명 파일 내용(글)을 읽는다. path는 오류 문구와 _path에만 쓴다."""
+    path = Path(path)
+    lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         raise EntryError(f"{path.name}: 맨 위에 항목 구역(---)이 없다")
     try:

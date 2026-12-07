@@ -1,30 +1,44 @@
 import contextlib
 import io
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 import urllib.error
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugins" / "toolkit" / "scripts"))
 
 import research  # noqa: E402
+import catalog  # noqa: E402
 from research import (  # noqa: E402
     SHOWN,
     SOURCES,
     ResearchError,
+    catalog_plugin_ids,
+    changelog_page,
     changelog_versions,
+    changes,
     check_ref,
+    compact_source,
     fetch_text,
     load_state,
     new_names,
     parse_marketplace,
     resolve_ref,
+    room,
     split_shown,
+    stale_entries,
+    watched_changes,
 )
+
+CATALOG = ROOT / "plugins" / "toolkit" / "catalog"
+CATEGORIES = catalog.load_categories(CATALOG / "categories.json")
 
 OLD, NEW, NEWER = "a" * 40, "b" * 40, "c" * 40
 MARKET_NAMES = {"official": "claude-plugins-official", "community": "claude-community"}
@@ -41,13 +55,48 @@ def commits(source, as_of=None):
     return url + (f"&until={as_of}T00:00:00Z" if as_of else "")
 
 
-def market(names, renames=None, source="official", description="설명"):
-    plugins = [
-        {"name": n, "description": f"{n} {description}", "category": "development",
-         "homepage": f"https://example.com/{n}", "source": {"source": "url", "url": f"https://github.com/x/{n}.git", "sha": OLD}}
-        for n in names
-    ]
+def plugin(n, description="설명", sha=OLD, **extra):
+    data = {
+        "name": n, "description": f"{n} {description}", "category": "development",
+        "homepage": f"https://example.com/{n}",
+        "source": {"source": "url", "url": f"https://github.com/x/{n}.git", "sha": sha},
+    }
+    data.update(extra)
+    return data
+
+
+def market(names, renames=None, source="official", description="설명", plugins=None):
+    plugins = list(plugins or []) + [plugin(n, description) for n in names]
     return json.dumps({"name": MARKET_NAMES[source], "renames": renames or {}, "plugins": plugins})
+
+
+def entry(id, categories, install=None, verdict="watch", checked="2026-12-07", name=None):
+    e = {"id": id, "name": name or id, "kind": "plugin" if install else "method", "categories": categories,
+         "verdict": verdict, "evidence": "multiple", "tried": "조사만 함", "summary": f"{id} 설명",
+         "sources": [f"https://example.com/{id}"], "checked": checked}
+    if install:
+        e.update({"install": install, "grants": "없음", "scope": "user"})
+    return e
+
+
+def entry_text(e):
+    lines = ["---"]
+    for key, value in e.items():
+        if key == "sources":
+            lines += ["sources:"] + [f"  - {v}" for v in value]
+        elif isinstance(value, list):
+            lines.append(f"{key}: [{', '.join(value)}]")
+        else:
+            lines.append(f"{key}: {value}")
+    return "\n".join(lines + ["---", "", "## 무엇인가", "", "설명.", "", "## 왜 이렇게 판단했나", "", "이유.", ""])
+
+
+def write_catalog(folder, entries):
+    (folder / "entries").mkdir(parents=True)
+    shutil.copy(CATALOG / "categories.json", folder / "categories.json")
+    for e in entries:
+        (folder / "entries" / f"{e['id']}.md").write_text(entry_text(e), encoding="utf-8")
+    return folder
 
 
 def changelog(*versions):
@@ -297,6 +346,262 @@ class StateTest(unittest.TestCase):
         self.write_baseline()
         self.assertEqual(load_state(self.state)["changelog_version"], "2.1.330")
 
+
+class CatalogLookTest(unittest.TestCase):
+    def test_catalog_plugin_ids_reads_both_markets(self):
+        entries = [
+            entry("a", ["docs"], "claude plugin install alpha@claude-plugins-official"),
+            entry("b", ["docs"], "claude plugin install beta@claude-community"),
+            entry("m", ["docs"]),
+        ]
+        self.assertEqual(
+            catalog_plugin_ids(entries),
+            {"alpha@claude-plugins-official": "a", "beta@claude-community": "b"},
+        )
+
+    def test_compact_source_trims(self):
+        self.assertEqual(compact_source("./plugins/x"), "./plugins/x")
+        self.assertEqual(len(compact_source("x" * 500)), 200)
+        source = {"source": "git-subdir", "url": "https://github.com/a/b.git", "path": "p" * 300, "sha": OLD, "extra": "z"}
+        short = compact_source(source)
+        self.assertEqual(set(short), {"source", "url", "path", "sha"})
+        self.assertEqual(len(short["path"]), 200)
+
+    def test_watched_changes_lists_fields_rename_and_missing(self):
+        old = {"same": plugin("same"), "moved": plugin("moved"), "old-name": plugin("old-name"), "gone": plugin("gone")}
+        new = {"same": plugin("same"), "moved": plugin("moved", sha=NEW, version="2"), "new-name": plugin("new-name")}
+        ids = {f"{n}@claude-plugins-official": f"e-{n}" for n in ("same", "moved", "old-name", "gone", "fresh")}
+        ids["moved@claude-community"] = "other-market"
+        found = {c["plugin"]: c for c in watched_changes(old, new, {"old-name": "new-name"}, ids, "claude-plugins-official")}
+        self.assertEqual(set(found), {"moved", "old-name", "gone"})
+        self.assertEqual(found["moved"], {"plugin": "moved", "entry": "e-moved", "change": "바뀜", "fields": ["source", "version"]})
+        self.assertEqual(found["old-name"]["change"], "이름 바뀜")
+        self.assertEqual(found["old-name"]["new_name"], "new-name")
+        self.assertEqual(found["gone"]["change"], "없어짐")
+
+
+class ChangelogPageTest(unittest.TestCase):
+    TEXT = changelog("2.1.4", "2.1.3", "2.1.2", "2.1.1")
+
+    def test_changelog_page_oldest_first_and_paging(self):
+        page = changelog_page(self.TEXT, "2.1.1")
+        self.assertEqual(page["versions"], ["2.1.2", "2.1.3", "2.1.4"])
+        self.assertLess(page["text"].index("2.1.2"), page["text"].index("2.1.4"))
+        self.assertEqual((page["next_after"], page["left"], page["cut"]), (None, 0, False))
+
+        one = len(json.dumps("## 2.1.2\n\n- 2.1.2에서 바뀐 것\n\n", ensure_ascii=False))
+        first = changelog_page(self.TEXT, "2.1.1", limit=one + 5)
+        self.assertEqual((first["versions"], first["next_after"], first["left"]), (["2.1.2"], "2.1.2", 2))
+        second = changelog_page(self.TEXT, "2.1.1", after=first["next_after"], limit=one + 5)
+        self.assertEqual(second["versions"], ["2.1.3"])
+
+        big = changelog("2.1.2", "2.1.1").replace("- 2.1.2에서 바뀐 것", "- " + "가" * 500)
+        page = changelog_page(big, "2.1.1", limit=100)
+        self.assertEqual((page["versions"], page["cut"]), (["2.1.2"], True))
+        self.assertLessEqual(len(json.dumps(page["text"], ensure_ascii=False)), 100)
+
+        self.assertEqual(changelog_page(self.TEXT, "2.1.4")["versions"], [])
+
+    def test_changelog_page_unknown_version_is_error(self):
+        with self.assertRaises(ResearchError):
+            changelog_page(self.TEXT, "9.9.9")
+        with self.assertRaises(ResearchError):
+            changelog_page(self.TEXT, "2.1.1", after="2.1.0")
+
+
+class StaleAndRoomTest(unittest.TestCase):
+    def test_stale_entries_oldest_first(self):
+        today = date(2027, 3, 10)
+        entries = [
+            entry("new", ["docs"], checked="2027-03-01"),
+            entry("old", ["docs"], checked="2026-11-01"),
+            entry("older", ["docs"], checked="2026-10-01"),
+            entry("edge", ["docs"], checked=(today - timedelta(days=90)).isoformat()),
+        ]
+        self.assertEqual([e["id"] for e in stale_entries(entries, today)], ["older", "old", "edge"])
+        self.assertEqual(stale_entries(entries, today)[0], {"id": "older", "name": "older", "checked": "2026-10-01"})
+
+    def test_room_counts(self):
+        entries = [
+            entry("a", ["docs", "web"], verdict="recommended"),
+            entry("b", ["docs"]),
+            entry("r", ["docs"], verdict="rejected"),
+        ]
+        rows = {r["id"]: r for r in room(entries, CATEGORIES)}
+        self.assertEqual(len(rows), len(CATEGORIES))
+        docs = rows["docs"]
+        self.assertEqual((docs["files"], docs["recommended"], docs["free_files"], docs["free_recommended"]), (3, 1, 9, 2))
+        self.assertEqual((rows["web"]["files"], rows["git"]["files"]), (1, 0))
+
+
+class ChangesTest(unittest.TestCase):
+    def git(self, *args):
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
+        subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True, env=env)
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.entries = self.root / "plugins" / "toolkit" / "catalog" / "entries"
+        self.entries.mkdir(parents=True)
+        self.git("init", "-q", "-b", "main")
+        for e in (entry("keep", ["docs"]), entry("change", ["docs"]), entry("drop", ["docs"], verdict="recommended")):
+            (self.entries / f"{e['id']}.md").write_text(entry_text(e), encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "first")
+        self.git("switch", "-q", "-c", "research/2026-12-14")
+
+    def test_changes_lists_added_changed_deleted(self):
+        committed = entry("added", ["web"], verdict="recommended")
+        (self.entries / "added.md").write_text(entry_text(committed), encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "add")
+        (self.entries / "untracked.md").write_text(entry_text(entry("untracked", ["git"])), encoding="utf-8")
+        (self.entries / "change.md").write_text(
+            entry_text(entry("change", ["docs", "web"], verdict="recommended")), encoding="utf-8"
+        )
+        (self.entries / "drop.md").unlink()
+        text = changes("main", subprocess.run, root=self.root)
+        lines = text.splitlines()
+        self.assertEqual(len(lines), 4, text)
+        self.assertIn("추가: `added`", text)
+        self.assertIn("추가: `untracked`", text)
+        self.assertIn("지움: `drop`", text)
+        [changed] = [line for line in lines if "`change`" in line]
+        self.assertIn("고침", changed)
+        self.assertIn("watch → recommended", changed)
+        self.assertIn("docs → docs, web", changed)
+
+    def test_changes_with_nothing_and_bad_base(self):
+        self.assertEqual(changes("main", subprocess.run, root=self.root), "- 바뀐 설명 파일 없음")
+        for base in ("--output=/tmp/x", "no-such-branch"):
+            with self.subTest(base=base), self.assertRaises(ResearchError):
+                changes(base, subprocess.run, root=self.root)
+
+
+class CommandTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+        self.state = self.dir / "research-state.json"
+        self.state.write_text(json.dumps({
+            "recorded": "2026-12-04",
+            "refs": {"official": OLD, "community": OLD, "changelog": OLD},
+            "changelog_version": "2.1.330",
+            "backlog": {"official": [], "community": []},
+        }), encoding="utf-8")
+
+    def pages(self, official_old, official_new, community_old, community_new, log=None):
+        log = log or changelog("2.1.332", "2.1.331", "2.1.330")
+        return {
+            commits("official"): json.dumps([{"sha": NEW}]),
+            commits("community"): json.dumps([{"sha": NEW}]),
+            commits("changelog"): json.dumps([{"sha": NEW}]),
+            raw("official", OLD): official_old, raw("official", NEW): official_new,
+            raw("community", OLD): community_old, raw("community", NEW): community_new,
+            raw("changelog", NEW): log,
+        }
+
+    def scan(self, pages, entries=()):
+        folder = write_catalog(self.dir / "catalog", list(entries))
+        return run_main(["scan", "--state", self.state, "--catalog", folder], fake_fetch(pages))
+
+    def watched(self, count, **name):
+        return [
+            entry(f"w{i:02d}", [CATEGORIES[i % len(CATEGORIES)]["id"]], f"claude plugin install w{i:02d}@claude-plugins-official", **name)
+            for i in range(count)
+        ]
+
+    def test_scan_cli_caps_output(self):
+        watched = [f"w{i:02d}" for i in range(35)]
+        official_old = market([], plugins=[plugin(n) for n in watched])
+        official_new = market([f"n{i:02d}" for i in range(60)], plugins=[plugin(n, sha=NEW) for n in watched])
+        community_new = market([f"c{i:03d}" for i in range(500)], source="community", description="가" * 6000)
+        pages = self.pages(official_old, official_new, market([], source="community"), community_new)
+        code, out = self.scan(pages, self.watched(35))
+        self.assertEqual(code, 0, out)
+        self.assertLess(len(out), 30000)
+        result = json.loads(out)
+        self.assertEqual(result["refs"], {"official": NEW, "community": NEW, "changelog": NEW})
+        self.assertEqual(result["baseline_refs"]["official"], OLD)
+        self.assertEqual((result["official"]["total"], len(result["official"]["new"])), (60, SHOWN))
+        self.assertEqual((result["community"]["total"], len(result["community"]["new"])), (500, SHOWN))
+        self.assertEqual(result["official"]["new"][0]["name"], "n00")
+        self.assertFalse(result["official"]["new"][0]["in_catalog"])
+        self.assertEqual((result["watched_changes"]["total"], len(result["watched_changes"]["shown"])), (35, 30))
+        self.assertEqual(result["changelog"], {"since": "2.1.330", "new_versions": 2})
+        self.assertEqual(len(result["room"]), len(CATEGORIES))
+
+    def test_scan_cli_worst_case_fits(self):
+        many = [f"f{i}" for i in range(12)]
+        watched = [f"w{i:02d}" for i in range(35)]
+        def long(n, sha):
+            return plugin(n, sha=sha, **{f: f"{f}-{sha}" for f in many})
+        official_old = market([], plugins=[long(n, OLD) for n in watched])
+        official_new = market([], plugins=[long(n, NEW) for n in watched] + [
+            plugin(f"{i:02d}" + "n" * 62, description="x" * 6000, category="c" * 80) for i in range(60)
+        ])
+        community_new = market([f"{i:03d}" + "c" * 61 for i in range(500)], source="community", description="\"" * 3000)
+        pages = self.pages(official_old, official_new, market([], source="community"), community_new)
+        code, out = self.scan(pages, self.watched(35))
+        self.assertEqual(code, 0, out)
+        self.assertLess(len(out), 30000)
+        result = json.loads(out)
+        self.assertEqual(len(result["official"]["new"]), SHOWN)
+        self.assertEqual(len(result["community"]["new"]), SHOWN)
+
+    def test_scan_cli_survives_one_failed_source(self):
+        pages = self.pages(market(["w00"]), market(["w00", "n1"]), market(["c1"]), market(["c1", "c2"], source="community"))
+        del pages[raw("community", OLD)]
+        code, out = self.scan(pages, [entry("x", ["docs"], "claude plugin install c1@claude-community")])
+        self.assertEqual(code, 0, out)
+        result = json.loads(out)
+        self.assertEqual(len(result["warnings"]), 1)
+        self.assertIn("community", result["warnings"][0])
+        self.assertNotIn("community", result["refs"])
+        self.assertEqual(result["community"], {"total": 0, "new": []})
+        self.assertEqual(result["watched_changes"]["total"], 0)
+        self.assertEqual([n["name"] for n in result["official"]["new"]], ["n1"])
+
+    def test_scan_cli_without_state_fails(self):
+        self.state.unlink()
+        code, out = self.scan({})
+        self.assertEqual(code, 1)
+        self.assertIn("record --as-of", out)
+
+    def test_changelog_cli_fits(self):
+        versions = [f"3.0.{i}" for i in range(300, 0, -1)] + ["2.1.330"]
+        log = "# Changelog\n\n" + "".join(f"## {v}\n\n" + "- 바뀐 것 \"따옴표\"\n" * 20 + "\n" for v in versions)
+        fetch = fake_fetch({raw("changelog", NEW): log})
+        code, out = run_main(["changelog", "--state", self.state, "--ref", NEW], fetch)
+        self.assertEqual(code, 0, out)
+        self.assertLess(len(out), 30000)
+        page = json.loads(out)
+        self.assertEqual(page["versions"][0], "3.0.1")
+        self.assertGreater(page["left"], 0)
+        code, out = run_main(["changelog", "--state", self.state, "--ref", NEW, "--after", page["next_after"]], fetch)
+        self.assertEqual(json.loads(out)["versions"][0], f"3.0.{len(page['versions']) + 1}")
+
+    def test_plugins_cli_shows_details_and_limits_names(self):
+        big = plugin("big", description="x" * 6000, lspServers={"a": {"command": "y" * 900}})
+        fetch = fake_fetch({raw("official", NEW): market(["small"], plugins=[big])})
+        code, out = run_main(["plugins", "--market", "official", "--ref", NEW, "--names", "big,small,none"], fetch)
+        self.assertEqual(code, 0, out)
+        found = {p["name"]: p for p in json.loads(out)["plugins"]}
+        self.assertTrue(found["big"]["found"])
+        self.assertLessEqual(len(found["big"]["fields"]["description"]), 300)
+        self.assertEqual(found["big"]["fields"]["source"]["sha"], OLD)
+        self.assertIsInstance(found["big"]["fields"]["lspServers"], str)
+        self.assertFalse(found["none"]["found"])
+        for names in ("", "a,b,c,d,e,f"):
+            with self.subTest(names=names):
+                code, out = run_main(["plugins", "--market", "official", "--ref", NEW, "--names", names], fetch)
+                self.assertEqual(code, 1)
+        code, out = run_main(["plugins", "--market", "official", "--ref", "main", "--names", "a"], fetch)
+        self.assertEqual(code, 1)
 
 if __name__ == "__main__":
     unittest.main()

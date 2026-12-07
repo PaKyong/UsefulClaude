@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """자동 조사 명령(/research)이 부르는 스크립트. 판단이 필요 없는 일만 한다.
 
-- record: 어디까지 봤는지(기준)를 기준 파일에 적는다
+- scan:      지난번 기준 뒤로 새로 나오거나 바뀐 것을 짧게 찍는다(읽기만 함)
+- changelog: 바뀐 기록을 기준 판 다음부터 옛것 먼저 한 쪽씩 찍는다(읽기만 함)
+- plugins:   고른 플러그인 몇 개의 자세한 항목(저장소, 커밋 등)을 찍는다(읽기만 함)
+- changes:   이 브랜치에서 바뀐 설명 파일을 git diff로 뽑는다(읽기만 함)
+- record:    어디까지 봤는지(기준)를 기준 파일에 적는다
 
 정해진 세 곳(공식 플러그인 목록, 커뮤니티 플러그인 목록, 클로드 코드 바뀐 기록)을 GitHub에서 받는다.
 받는 주소는 아래 두 곳뿐이고, 받은 것은 JSON이나 글로 읽기만 한다. 파이썬 기본 기능만 쓴다.
@@ -19,6 +23,9 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
+import catalog
+import setup
+
 SOURCES = {
     "official": ("anthropics/claude-plugins-official", ".claude-plugin/marketplace.json"),
     "community": ("anthropics/claude-plugins-community", ".claude-plugin/marketplace.json"),
@@ -31,6 +38,20 @@ SHA = re.compile(r"^[0-9a-f]{40}$")
 VERSION_LINE = re.compile(r"^## (\S+)[ \t]*$", re.M)
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 FIRST_RUN = "처음 한 번 `research.py record --as-of <날짜> --state <경로>`로 기준을 만든다"
+CATALOG_DIR = Path(__file__).resolve().parent.parent / "catalog"
+ENTRIES_PATH = "plugins/toolkit/catalog/entries"
+MARKET_NAMES = {"official": "claude-plugins-official", "community": "claude-community"}
+COMPACT_KEYS = ("source", "url", "repo", "path", "ref", "sha")
+BASE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+SCAN_LIMIT = 29000   # 명령 결과가 대화에 그대로 실리는 한도(3만 자) 아래
+PAGE_LIMIT = 20000   # 바뀐 기록 한 쪽
+WATCHED_SHOWN = 30
+STALE_SHOWN = 3
+STALE_DAYS = 90
+FIELD_NAMES = 8      # 바뀐 칸 이름은 8개까지, 나머지는 개수만
+DETAIL_NAMES = 5     # plugins 한 번에 볼 플러그인 수
+DETAIL_KEYS = 12
+DETAIL_CUT = 300
 
 
 class ResearchError(Exception):
@@ -231,6 +252,313 @@ def record_refs(path: Path, refs: dict[str, str], through: str | None, fetch, to
     return updated
 
 
+def _cut(value, limit: int) -> str:
+    """글로 바꿔 limit자까지. 넘치면 끝을 …로."""
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _cost(value) -> int:
+    """JSON으로 찍었을 때의 글자 수(따옴표, 줄바꿈이 늘어난다)."""
+    return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
+def catalog_plugin_ids(entries: list[dict]) -> dict[str, str]:
+    """{이름@목록이름: 설명 파일 id}. install에 플러그인 id가 있는 것만."""
+    ids = {}
+    for e in entries:
+        pid = setup.plugin_id(e.get("install") or "")
+        if pid:
+            ids[pid] = e["id"]
+    return ids
+
+
+def compact_source(source) -> str | dict:
+    """플러그인이 어디서 받아지는지(저장소, 경로, 커밋)만 짧게."""
+    if isinstance(source, dict):
+        return {key: _cut(str(source[key]), 200) for key in COMPACT_KEYS if key in source}
+    return _cut(source if isinstance(source, str) else str(source), 200)
+
+
+def _changed_fields(old: dict, new: dict) -> list[str]:
+    keys = sorted(set(old) | set(new))
+    changed = [_cut(key, 24) for key in keys if old.get(key) != new.get(key)]
+    if len(changed) > FIELD_NAMES:
+        return changed[:FIELD_NAMES] + [f"외 {len(changed) - FIELD_NAMES}개"]
+    return changed
+
+
+def watched_changes(old: dict, new: dict, renames: dict, catalog_ids: dict[str, str], market: str) -> list[dict]:
+    """목록에 든 플러그인 중 지난 판과 달라진 것. 칸의 값은 plugins 명령으로 두 판을 견주어 본다."""
+    found = []
+    for pid, entry_id in sorted(catalog_ids.items()):
+        name, _, where = pid.partition("@")
+        if where != market or name not in old:
+            continue
+        if name in new:
+            fields = _changed_fields(old[name], new[name])
+            if fields:
+                found.append({"plugin": name, "entry": entry_id, "change": "바뀜", "fields": fields})
+            continue
+        to = renames.get(name)
+        if isinstance(to, str) and to in new:
+            found.append({
+                "plugin": name, "entry": entry_id, "change": "이름 바뀜", "new_name": _cut(to, 60),
+                "fields": _changed_fields(old[name], new[to]),
+            })
+        else:
+            found.append({"plugin": name, "entry": entry_id, "change": "없어짐", "fields": []})
+    return found
+
+
+def _sections(text: str) -> list[tuple[str, str]]:
+    matches = list(VERSION_LINE.finditer(text))
+    return [
+        (m.group(1), text[m.start(): matches[i + 1].start() if i + 1 < len(matches) else len(text)])
+        for i, m in enumerate(matches)
+    ]
+
+
+def _shrink(text: str, limit: int) -> str:
+    text = text[:limit]
+    while _cost(text) > limit:
+        text = text[: int(len(text) * 0.9)]
+    return text
+
+
+def changelog_page(text: str, since: str, after: str | None = None, limit: int = PAGE_LIMIT) -> dict:
+    """since보다 새 판을 옛것부터 한 판씩 통째로, limit(JSON 글자 수)까지. after를 주면 그 다음 판부터."""
+    sections = _sections(text)
+    versions = [v for v, _ in sections]
+    if since not in versions:
+        raise ResearchError(f"기준 판 {since}이 바뀐 기록에 없다")
+    newer = sections[: versions.index(since)][::-1]
+    if after is not None:
+        names = [v for v, _ in newer]
+        if after not in names:
+            raise ResearchError(f"{after} 판이 기준 판 {since} 뒤의 기록에 없다")
+        newer = newer[names.index(after) + 1:]
+    taken: list[tuple[str, str]] = []
+    used, cut = 0, False
+    for version, body in newer:
+        cost = _cost(body)
+        if used + cost > limit:
+            if not taken:
+                taken.append((version, _shrink(body, limit)))
+                cut = True
+            break
+        taken.append((version, body))
+        used += cost
+    left = len(newer) - len(taken)
+    return {
+        "since": since,
+        "versions": [v for v, _ in taken],
+        "text": "".join(body for _, body in taken),
+        "cut": cut,
+        "next_after": taken[-1][0] if taken and left else None,
+        "left": left,
+    }
+
+
+def stale_entries(entries: list[dict], today: date, days: int = STALE_DAYS) -> list[dict]:
+    """확인한 날로부터 days일이 지난 설명 파일. 오래된 것 먼저."""
+    rows = []
+    for e in entries:
+        try:
+            checked = date.fromisoformat(e.get("checked") or "")
+        except ValueError:
+            continue
+        if (today - checked).days >= days:
+            rows.append({"id": e["id"], "name": e.get("name"), "checked": e["checked"]})
+    return sorted(rows, key=lambda r: (r["checked"], r["id"]))
+
+
+def room(entries: list[dict], categories: list[dict]) -> list[dict]:
+    """분야마다 남은 자리. 세는 법은 catalog.check_caps와 같다(비추천도, 여러 분야에 걸친 것은 분야마다)."""
+    rows = []
+    for c in categories:
+        tagged = [e for e in entries if isinstance(e.get("categories"), list) and c["id"] in e["categories"]]
+        recommended = sum(1 for e in tagged if e.get("verdict") == "recommended")
+        rows.append({
+            "id": c["id"], "name": c["name"], "files": len(tagged), "recommended": recommended,
+            "free_files": catalog.MAX_PER_CATEGORY - len(tagged),
+            "free_recommended": catalog.MAX_RECOMMENDED - recommended,
+        })
+    return rows
+
+
+def _show(value) -> str:
+    if value is None:
+        return "없음"
+    if isinstance(value, list):
+        return ", ".join(value)
+    return str(value)
+
+
+def changes(base: str, runner, root: Path = Path(".")) -> str:
+    """base와 지금 작업 폴더(커밋 안 한 것, 새 파일 포함)의 설명 파일 차이를 마크다운 줄로."""
+    if not BASE_PATTERN.match(base):
+        raise ResearchError(f"--base로 쓸 수 없는 이름: {base}")
+
+    def git(*args: str) -> str:
+        try:
+            result = runner(["git", *args], cwd=root, capture_output=True, text=True)
+        except OSError as error:
+            raise ResearchError(f"git을 실행하지 못했다: {error}") from None
+        if result.returncode != 0:
+            raise ResearchError(f"git {args[0]}이 실패했다: {result.stderr.strip()}")
+        return result.stdout
+
+    rows = []
+    for line in git("diff", "--no-renames", "--name-status", base, "--", ENTRIES_PATH).splitlines():
+        status, _, path = line.partition("\t")
+        if path:
+            rows.append((status[:1], path))
+    rows += [("A", path) for path in git("ls-files", "--others", "--exclude-standard", "--", ENTRIES_PATH).splitlines()]
+    rows = sorted((r for r in rows if r[1].endswith(".md")), key=lambda r: Path(r[1]).stem)
+
+    lines = []
+    for status, path in rows:
+        entry_id = Path(path).stem
+        try:
+            if status == "A":
+                new = catalog.parse_entry(Path(root) / path)
+                lines.append(f"- 추가: `{entry_id}` ({_show(new.get('verdict'))}, 분야 {_show(new.get('categories'))})")
+            elif status == "D":
+                old = catalog.parse_entry_text(git("show", f"{base}:{path}"), Path(path))
+                lines.append(f"- 지움: `{entry_id}` (지우기 전 {_show(old.get('verdict'))})")
+            else:
+                old = catalog.parse_entry_text(git("show", f"{base}:{path}"), Path(path))
+                new = catalog.parse_entry(Path(root) / path)
+                diffs = [
+                    f"{key}: {_show(old.get(key))} → {_show(new.get(key))}"
+                    for key in ("verdict", "install", "categories")
+                    if _show(old.get(key)) != _show(new.get(key))
+                ]
+                detail = " / ".join(diffs) if diffs else "verdict·install·categories는 그대로"
+                lines.append(f"- 고침: `{entry_id}` — {detail}")
+        except (catalog.EntryError, OSError, UnicodeDecodeError) as error:
+            lines.append(f"- {status}: `{entry_id}` (읽지 못함: {error})")
+    return "\n".join(lines) if lines else "- 바뀐 설명 파일 없음"
+
+
+def _new_item(plugin: dict, in_catalog: bool) -> dict:
+    category = plugin.get("category")
+    return {
+        "name": _cut(plugin["name"], 60),
+        "description": _cut(plugin.get("description") or "", 100),
+        "category": None if category is None else _cut(category, 30),
+        "in_catalog": in_catalog,
+    }
+
+
+def _fit(result: dict) -> None:
+    """그래도 길면 단계별로 줄이고, 줄였다고 알린다. 새 플러그인 이름(기준 기록과 맞물림)은 빼지 않는다."""
+    def items():
+        return [item for market in MARKETS for item in result[market]["new"]]
+
+    def shorter():
+        for item in items():
+            item["description"] = _cut(item["description"], 40)
+
+    def fewer():
+        result["watched_changes"]["shown"] = result["watched_changes"]["shown"][:15]
+
+    def no_description():
+        for item in items():
+            item["description"] = ""
+
+    def no_fields():
+        for change in result["watched_changes"]["shown"]:
+            change["fields"] = []
+
+    done = []
+    for label, step in (("한 줄 설명을 40자로", shorter), ("이미 쓰는 것의 바뀜을 15개로", fewer),
+                        ("한 줄 설명을 뺌", no_description), ("바뀐 칸 이름을 뺌", no_fields)):
+        if _cost(result) <= SCAN_LIMIT:
+            break
+        step()
+        done.append(label)
+    if done:
+        result["warnings"].append(f"출력이 길어 줄였다({', '.join(done)}). 자세한 것은 research.py plugins로 본다")
+
+
+def scan(state_path: Path, catalog_dir: Path, fetch, today: date) -> dict:
+    state = load_state(state_path)
+    if state is None:
+        raise ResearchError(f"기준 파일이 없다: {state_path}. {FIRST_RUN}")
+    categories, entries, errors = catalog._load(catalog_dir)
+    if errors:
+        raise ResearchError("목록에 문제가 있다. catalog.py check로 먼저 고친다: " + "; ".join(errors[:5]))
+    ids = catalog_plugin_ids(entries)
+    result: dict = {
+        "baseline": state["recorded"],
+        "baseline_refs": state["refs"],
+        "refs": {},
+        "official": {"total": 0, "new": []},
+        "community": {"total": 0, "new": []},
+        "changelog": None,
+        "watched_changes": {"total": 0, "shown": []},
+        "stale": {"total": 0, "shown": []},
+        "room": room(entries, categories),
+        "warnings": [],
+    }
+    watched: list[dict] = []
+    for market in MARKETS:
+        try:
+            latest = resolve_ref(market, None, fetch)
+            _, old, _ = parse_marketplace(read_source(market, state["refs"][market], fetch))
+            name, new, renames = parse_marketplace(read_source(market, latest, fetch))
+        except ResearchError as error:
+            result["warnings"].append(f"{market}: {error}")
+            continue
+        name = name or MARKET_NAMES[market]
+        names = new_names(old, new, renames, state["backlog"][market])
+        shown, _ = split_shown(names)
+        result[market] = {"total": len(names), "new": [_new_item(new[n], f"{n}@{name}" in ids) for n in shown]}
+        watched += watched_changes(old, new, renames, ids, name)
+        result["refs"][market] = latest
+    try:
+        latest = resolve_ref("changelog", None, fetch)
+        versions = changelog_versions(read_source("changelog", latest, fetch))
+        since = state["changelog_version"]
+        if since not in versions:
+            raise ResearchError(f"기준 판 {since}이 지금 바뀐 기록에 없다")
+        result["changelog"] = {"since": since, "new_versions": versions.index(since)}
+        result["refs"]["changelog"] = latest
+    except ResearchError as error:
+        result["warnings"].append(f"changelog: {error}")
+    result["watched_changes"] = {"total": len(watched), "shown": watched[:WATCHED_SHOWN]}
+    stale = stale_entries(entries, today)
+    result["stale"] = {"total": len(stale), "shown": stale[:STALE_SHOWN]}
+    _fit(result)
+    return result
+
+
+def plugin_details(plugins: dict[str, dict], names: list[str]) -> list[dict]:
+    """고른 플러그인의 항목. 값은 DETAIL_CUT자까지, 글이 아닌 값은 JSON 글로."""
+    if not 1 <= len(names) <= DETAIL_NAMES:
+        raise ResearchError(f"--names는 1~{DETAIL_NAMES}개 준다 (지금 {len(names)}개)")
+    found = []
+    for name in names:
+        plugin = plugins.get(name)
+        if plugin is None:
+            found.append({"name": _cut(name, 80), "found": False})
+            continue
+        fields: dict = {}
+        for key, value in list(plugin.items())[:DETAIL_KEYS]:
+            if key == "name":
+                continue
+            if key == "source":
+                fields[key] = compact_source(value)
+            elif value is None or isinstance(value, (bool, int, float)):
+                fields[key] = value
+            else:
+                fields[_cut(key, 40)] = _cut(value, DETAIL_CUT)
+        found.append({"name": name, "found": True, "fields": fields})
+    return found
+
+
 def _print(data) -> None:
     print(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
@@ -238,6 +566,23 @@ def _print(data) -> None:
 def main(argv: list[str] | None = None, fetch=fetch_text, runner=subprocess.run) -> int:
     parser = argparse.ArgumentParser(description="자동 조사의 원본 받기와 기준 기록")
     commands = parser.add_subparsers(dest="command", required=True)
+
+    scanner = commands.add_parser("scan", help="지난번 뒤로 새로 나오거나 바뀐 것 (읽기만 함)")
+    scanner.add_argument("--state", type=Path, required=True, help="기준 파일")
+    scanner.add_argument("--catalog", type=Path, default=CATALOG_DIR, help="목록 폴더")
+
+    pager = commands.add_parser("changelog", help="바뀐 기록 한 쪽 (읽기만 함)")
+    pager.add_argument("--state", type=Path, required=True, help="기준 파일")
+    pager.add_argument("--ref", required=True, help="scan이 알려 준 바뀐 기록의 커밋")
+    pager.add_argument("--after", help="앞 쪽의 next_after")
+
+    detail = commands.add_parser("plugins", help="고른 플러그인의 자세한 항목 (읽기만 함)")
+    detail.add_argument("--market", choices=MARKETS, required=True)
+    detail.add_argument("--ref", required=True, help="그 목록의 커밋 (scan의 refs나 baseline_refs)")
+    detail.add_argument("--names", default="", help=f"플러그인 이름 1~{DETAIL_NAMES}개 (쉼표로)")
+
+    differ = commands.add_parser("changes", help="이 브랜치에서 바뀐 설명 파일 (읽기만 함)")
+    differ.add_argument("--base", required=True, help="견줄 브랜치 (보통 main)")
 
     write = commands.add_parser("record", help="어디까지 봤는지 기준 파일에 적는다")
     write.add_argument("--state", type=Path, required=True, help="기준 파일")
@@ -248,6 +593,26 @@ def main(argv: list[str] | None = None, fetch=fetch_text, runner=subprocess.run)
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "scan":
+            _print(scan(args.state, args.catalog, fetch, date.today()))
+            return 0
+        if args.command == "changelog":
+            state = load_state(args.state)
+            if state is None:
+                raise ResearchError(f"기준 파일이 없다: {args.state}. {FIRST_RUN}")
+            text = read_source("changelog", args.ref, fetch)
+            _print(changelog_page(text, state["changelog_version"], args.after))
+            return 0
+        if args.command == "plugins":
+            names = [n.strip() for n in args.names.split(",") if n.strip()]
+            if not 1 <= len(names) <= DETAIL_NAMES:
+                raise ResearchError(f"--names는 1~{DETAIL_NAMES}개 준다 (지금 {len(names)}개)")
+            _, plugins, _ = parse_marketplace(read_source(args.market, args.ref, fetch))
+            _print({"market": args.market, "ref": args.ref, "plugins": plugin_details(plugins, names)})
+            return 0
+        if args.command == "changes":
+            print(changes(args.base, runner))
+            return 0
         if args.command == "record":
             if args.as_of is not None:
                 if args.changelog_through:
