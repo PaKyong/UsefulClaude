@@ -8,7 +8,7 @@
     {
       "name": "toolkit",
       "source": "./plugins/toolkit",
-      "description": "클로드 코드를 잘 쓰는 도구와 방법을 분야별로 골라 추천하고 깔아 주는 세팅 명령"
+      "description": "클로드 코드를 잘 쓰는 도구와 방법을 분야별로 추천하는 세팅 명령(/toolkit:setup)과, 쓸 만한지 묻는 물어보기 명령(/toolkit:ask)"
     }
   ]
 }

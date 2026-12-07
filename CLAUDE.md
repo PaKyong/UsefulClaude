@@ -26,8 +26,8 @@ docs/               방법 정리. 주제마다 한 파일 (형식은 docs/READM
 docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
 plugins/toolkit/catalog/   목록. 도구나 방법 하나마다 설명 파일 하나 (entries/), 분야 14칸 (categories.json)
 plugins/toolkit/.claude-plugin/  플러그인 정보 (plugin.json, 판 번호는 적지 않음)
-plugins/toolkit/skills/    세팅 명령 /toolkit:setup (setup/SKILL.md)
-plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·기록(setup.py)
+plugins/toolkit/skills/    세팅 명령 /toolkit:setup (setup/SKILL.md), 물어보기 명령 /toolkit:ask (ask/SKILL.md)
+plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·기록(setup.py), 물어보기 명령의 찾기·초안 검사·목록에 넣기(ask.py)
 plugins/toolkit/templates/ 가져다 쓸 설정 틀. global/은 ~/.claude/ 용, project/는 다른 프로젝트 용
 tests/              스크립트 테스트
 reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐고, 무엇을 확인하지 못했는지
@@ -42,13 +42,14 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 2026-12-07 기준.
 
 - 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀은 `plugins/toolkit/templates/project/permissions-guard.json`(묻기·금지)과 `permissions-allow.json`(허용)
-- 목록에 설명 파일 100개: 추천 34, 지켜보기 61, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
+- 목록에 설명 파일 100개: 추천 34, 지켜보기 61, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 한 분야에 설명 파일 12개, 추천 3개까지다(조사로는 8개까지만 채우고, 나머지 자리는 물어보기로 들어오는 것에 남긴다). 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
 - 플러그인 `toolkit`으로 묶었다. 새 프로젝트에서 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 설치하는 법은 [README.md](README.md).
+- 어느 프로젝트에서든 `/toolkit:ask`로 도구나 방법이 쓸 만한지 묻는다. 목록에 없으면 조사해서 답하고 초안을 남긴다(`~/.claude/plugins/data/<플러그인 id>/drafts/`). 이 저장소에서 실행하면 쌓인 초안을 다른 에이전트가 다시 확인한 뒤 목록에 넣는다(커밋은 사람이 정한다).
 - 조사하는 법: [plugins/toolkit/catalog/RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md). 분야마다 에이전트 하나가 조사해 쓰고, 다른 에이전트가 출처를 다시 열어 확인한다.
 
-앞으로 만들 것(물어보기 명령, 자동 조사)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일), 2단계(14개 분야 첫 조사), 3단계(플러그인으로 묶고 세팅 명령 만들기)까지 했다. 다음은 4단계(물어보기 명령)다.
+앞으로 만들 것(자동 조사)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일), 2단계(14개 분야 첫 조사), 3단계(플러그인으로 묶고 세팅 명령 만들기), 4단계(물어보기 명령)까지 했다. 다음은 5단계(자동 조사)다.
 
-5단계(자동 조사)를 시작하기 전에 할 것: 세팅 명령은 설치 명령을 만들 수 없으면 설명 파일의 `install` 글을 그대로 사람에게 보여 준다. 지금은 사람이 검토해 넣은 글이라 괜찮지만, 에이전트가 웹 글을 보고 설명 파일을 쓰게 되면 `catalog.py check`가 `install`에 든 셸 기호(`;`, `|`, `&`, `$`, `` ` `` 등)를 걸러야 한다. 지금 있는 설명 파일 중 `<봇 토큰>`처럼 `<`, `>`를 쓴 것이 있으니 함께 고친다.
+5단계(자동 조사)를 시작하기 전에 할 것: 세팅 명령은 설치 명령을 만들 수 없으면 설명 파일의 `install` 글을 그대로 사람에게 보여 준다. 지금은 사람이 검토해 넣은 글이라 괜찮지만, 에이전트가 웹 글을 보고 설명 파일을 쓰게 되면 `catalog.py check`가 `install`에 든 셸 기호(`;`, `|`, `&`, `$`, `` ` `` 등)를 걸러야 한다. 지금 있는 설명 파일 중 `<봇 토큰>`처럼 `<`, `>`를 쓴 것이 있으니 함께 고친다. (물어보기 초안은 목록에 넣기 전에 확인하는 에이전트가 `install`을 공식 안내와 글자 그대로 맞춰 본다. 자동 조사는 사람 확인이 줄어드므로 스크립트로도 걸러야 한다.)
 
 ## 설명 파일을 고친 뒤 실행할 것
 
