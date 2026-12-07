@@ -147,6 +147,15 @@ class ValidateEntryTest(unittest.TestCase):
         del entry["install"], entry["grants"], entry["scope"]
         self.assertEqual(len(validate_entry(entry, IDS)), 3)
 
+    def test_long_name_or_summary_is_error(self):
+        self.assertEqual(validate_entry(good(name="가" * 60, summary="나" * 160), IDS), [])
+        errs = validate_entry(good(name="가" * 61), IDS)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("60자", errs[0])
+        errs = validate_entry(good(summary="나" * 161), IDS)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("160자", errs[0])
+
     def test_install_with_shell_symbols_is_error(self):
         for ch in ";|&$`<>":
             with self.subTest(symbol=ch):

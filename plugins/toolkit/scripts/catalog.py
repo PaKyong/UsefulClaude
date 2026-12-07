@@ -32,6 +32,8 @@ TOOL_REQUIRED = ("install", "grants", "scope")
 LIST_KEYS = ("categories", "sources")
 MAX_PER_CATEGORY = 12
 MAX_RECOMMENDED = 3
+# 세팅 명령과 물어보기의 목록 출력이 분야가 다 차도 한도(3만 자) 안에 들게 하는 길이
+MAX_LENGTH = {"name": 60, "summary": 160}
 BODY_HEADINGS = ("## 무엇인가", "## 왜 이렇게 판단했나")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -166,6 +168,11 @@ def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
         scope = entry.get("scope")
         if scope and scope not in SCOPES:
             errors.append(f"scope에 쓸 수 없는 값: {scope} (쓸 수 있는 값: {', '.join(SCOPES)})")
+
+    for key, limit in MAX_LENGTH.items():
+        value = entry.get(key)
+        if isinstance(value, str) and len(value) > limit:
+            errors.append(f"{key}은 {limit}자까지 쓴다 (지금 {len(value)}자)")
 
     install = entry.get("install")
     if isinstance(install, str):

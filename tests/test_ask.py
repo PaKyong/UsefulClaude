@@ -220,18 +220,37 @@ class ListTest(unittest.TestCase):
             entry("b", categories=["planning"]),
             entry("c", categories=["docs"], verdict="rejected"),
         ]
-        self.assertEqual({e["id"] for e in list_entries(entries, CATEGORIES, None)}, {"a", "b"})
+        self.assertEqual({e["id"] for e in list_entries(entries, CATEGORIES, ["docs", "planning"])}, {"a", "b"})
         self.assertEqual([e["id"] for e in list_entries(entries, CATEGORIES, ["docs"])], ["a"])
         with self.assertRaises(AskError):
             list_entries(entries, CATEGORIES, ["nope"])
-        item = list_entries(entries, CATEGORIES, None)[0]
+        item = list_entries(entries, CATEGORIES, ["docs"])[0]
         self.assertNotIn("install", item)
         self.assertNotIn("path", item)
 
-    def test_list_real_catalog_fits(self):
+    def test_list_needs_one_to_three_categories(self):
+        for wanted in ("", "docs,planning,web,git"):
+            with self.subTest(wanted=wanted):
+                code, out = run_main(["list", "--categories", wanted])
+                self.assertEqual(code, 1)
+                self.assertIn("1~3개", out)
         code, out = run_main(["list"])
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 1)
+
+
+class ListFullCatalogTest(TempDirTest):
+    def test_list_three_categories_fit_at_full_caps(self):
+        home = self.make_home_repo()
+        for c in CATEGORIES:
+            for i in range(12):
+                self.add_entry(home, entry(
+                    f"{c['id']}-entry-{i:02d}", categories=[c["id"]], name="가" * 60, summary="나" * 160,
+                    verdict="recommended" if i < 3 else "watch",
+                ))
+        code, out = run_main(["list", "--project", str(home), "--categories", "web,docs,planning"])
+        self.assertEqual(code, 0, out)
         self.assertLess(len(out), 30000)
+        self.assertEqual(len(json.loads(out)["entries"]), 36)
 
 
 class HomeRepoTest(TempDirTest):

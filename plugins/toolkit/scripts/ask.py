@@ -230,16 +230,15 @@ def find(entries: list[dict], drafts: list[dict], query: str) -> dict:
 
 
 def list_entries(entries: list[dict], categories: list[dict], wanted: list[str] | None) -> list[dict]:
-    """비추천을 뺀 짧은 목록. wanted가 있으면 그 분야에 든 것만. 추천이 먼저 온다."""
+    """비추천을 뺀 짧은 목록. 분야 1~3개에 든 것만(분야가 다 차도 출력이 한도 안이게). 추천이 먼저 온다."""
     ids = [c["id"] for c in categories]
-    if wanted:
-        unknown = [w for w in wanted if w not in ids]
-        if unknown:
-            raise AskError(f"모르는 분야: {', '.join(unknown)} (쓸 수 있는 분야: {', '.join(ids)})")
-    rows = [
-        e for e in entries
-        if e.get("verdict") != "rejected" and (not wanted or any(c in wanted for c in e["categories"]))
-    ]
+    wanted = list(wanted or [])
+    if not 1 <= len(wanted) <= 3:
+        raise AskError(f"분야를 1~3개 준다 (지금 {len(wanted)}개). 쓸 수 있는 분야: {', '.join(ids)}")
+    unknown = [w for w in wanted if w not in ids]
+    if unknown:
+        raise AskError(f"모르는 분야: {', '.join(unknown)} (쓸 수 있는 분야: {', '.join(ids)})")
+    rows = [e for e in entries if e.get("verdict") != "rejected" and any(c in wanted for c in e["categories"])]
     rows.sort(key=lambda e: (VERDICT_ORDER.index(e["verdict"]), e["name"].lower(), e["id"]))
     return [brief(e) for e in rows]
 
@@ -346,7 +345,7 @@ def main(argv: list[str] | None = None) -> int:
 
     lister = commands.add_parser("list", help="하고 싶은 일 질문에 쓸 짧은 목록 (읽기만 함)")
     lister.add_argument("--project", type=Path, help="지금 프로젝트 폴더")
-    lister.add_argument("--categories", default="", help="분야 id (쉼표로). 안 주면 전부")
+    lister.add_argument("--categories", default="", help="분야 id 1~3개 (쉼표로)")
 
     shower = commands.add_parser("drafts", help="쌓인 초안과 그 문제 (읽기만 함)")
     shower.add_argument("--dir", type=Path, required=True, help="초안 폴더")

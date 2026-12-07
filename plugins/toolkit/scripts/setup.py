@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """세팅 명령(/toolkit:setup)이 부르는 스크립트. 판단이 필요 없는 일만 한다.
 
-- recommend: 고른 분야와 공통 분야의 추천 목록을 JSON으로 찍는다(읽기만 함)
+- recommend: 고른 분야와 공통 분야의 추천 목록을 JSON으로 찍는다(읽기만 함). --expand <분야>는 그 분야의 지켜보기를 한 줄 설명까지
 - details:   고른 항목의 까는 법을 JSON으로 찍는다(읽기만 함)
 - record:    고른 것과 고르지 않은 것을 <프로젝트>/.claude/toolkit-setup.json에 적는다
 
@@ -196,10 +196,16 @@ def _status(e: dict, state: dict, installed: bool | None, show_all: bool) -> tup
     return "seen", show_all
 
 
-def _item(e: dict, state: dict, installed_set: set[str] | None, show_all: bool) -> dict:
+def _item(e: dict, state: dict, installed_set: set[str] | None, show_all: bool, full: bool = True) -> dict:
     pid = plugin_id(e.get("install", ""))
     installed = None if pid is None or installed_set is None else pid in installed_set
     status, ask = _status(e, state, installed, show_all)
+    if not full and status != "pending":
+        # 접어 두는 지켜보기: 세팅 명령은 개수만 센다. 깔린 것은 "[설치됨]" 줄에 이름을 쓴다.
+        short = {"id": e["id"], "status": status, "ask": ask, "installed": installed}
+        if status == "installed":
+            short["name"] = e.get("name")
+        return short
     return {
         "id": e["id"],
         "name": e.get("name"),
@@ -219,15 +225,18 @@ def build_recommendations(
     state: dict,
     installed: set[str] | None,
     show_all: bool,
+    full_watch: bool = False,
 ) -> dict:
+    """분야마다 추천과 지켜보기. 지켜보기는 full_watch가 아니면 짧은 꼴(한 줄 설명은 expand_watch로)."""
     order = _ordered_categories(categories, chosen)
     placed = _placed(entries, order)
     shown = []
     for c in order:
         rows = sorted(placed[c["id"]], key=lambda e: str(e.get("name", "")).lower())
-        made = [_item(e, state, installed, show_all) for e in rows]
-        recommended = [item for item, e in zip(made, rows) if e.get("verdict") == "recommended"]
-        watch = [item for item, e in zip(made, rows) if e.get("verdict") != "recommended"]
+        recommended = [_item(e, state, installed, show_all) for e in rows if e.get("verdict") == "recommended"]
+        watch = [
+            _item(e, state, installed, show_all, full=full_watch) for e in rows if e.get("verdict") != "recommended"
+        ]
         shown.append({"id": c["id"], "name": c["name"], "group": c["group"], "recommended": recommended, "watch": watch})
     return {
         "previous_categories": list(state.get("categories", [])),
@@ -235,6 +244,24 @@ def build_recommendations(
         "warnings": [],
         "categories": shown,
     }
+
+
+def expand_watch(
+    entries: list[dict],
+    categories: list[dict],
+    chosen: list[str],
+    state: dict,
+    installed: set[str] | None,
+    show_all: bool,
+    category_id: str,
+) -> dict:
+    """한 분야의 지켜보기를 한 줄 설명까지. 자리 나누기는 build_recommendations와 같다."""
+    result = build_recommendations(entries, categories, chosen, state, installed, show_all, full_watch=True)
+    for c in result["categories"]:
+        if c["id"] == category_id:
+            return {"category": {"id": c["id"], "name": c["name"]}, "watch": c["watch"]}
+    names = ", ".join(c["id"] for c in result["categories"])
+    raise SetupError(f"펼칠 수 없는 분야: {category_id}. 이번에 펼칠 수 있는 것: {names}")
 
 
 def record(
@@ -297,6 +324,7 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
     recommend.add_argument("--categories", help="고른 프로젝트 종류 (쉼표로). 안 주면 지난 선택, 빈 값이면 공통 분야만")
     recommend.add_argument("--all", action="store_true", help="지난번에 거절했거나 본 것도 다시 묻는다")
     recommend.add_argument("--no-installed-check", action="store_true", help="설치 여부를 확인하지 않는다")
+    recommend.add_argument("--expand", help="이 분야의 지켜보기만 한 줄 설명까지 찍는다 (분야 id 하나)")
 
     detail = commands.add_parser("details", help="고른 항목의 까는 법 (읽기만 함)")
     detail.add_argument("--ids", default="")
@@ -346,6 +374,9 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
             installed = installed_plugins(args.project, runner)
             if installed is None:
                 warnings.append(CHECK_FAILED)
+        if args.expand is not None:
+            _print(expand_watch(entries, categories, chosen, state, installed, args.all, args.expand))
+            return 0
         result = build_recommendations(entries, categories, chosen, state, installed, args.all)
         result["warnings"] = warnings
         _print(result)

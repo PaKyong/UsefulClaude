@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -60,6 +61,42 @@ def items(result):
 
 def by_id(result):
     return {item["id"]: item for rows in items(result).values() for item in rows}
+
+
+def write_catalog(folder, entries):
+    """entry() dict들을 진짜 설명 파일로 쓴 목록 폴더를 만든다."""
+    (folder / "entries").mkdir(parents=True)
+    shutil.copy(CATALOG / "categories.json", folder / "categories.json")
+    for e in entries:
+        fields = {"tried": "조사만 함", "sources": [f"https://example.com/{e['id']}"], "checked": "2026-12-07"}
+        fields.update({k: v for k, v in e.items() if not k.startswith("_")})
+        if fields["kind"] != "method":
+            fields.setdefault("grants", "없음")
+        lines = ["---"]
+        for key, value in fields.items():
+            if key == "sources":
+                lines += ["sources:"] + [f"  - {v}" for v in value]
+            elif isinstance(value, list):
+                lines.append(f"{key}: [{', '.join(value)}]")
+            else:
+                lines.append(f"{key}: {value}")
+        lines.append("---")
+        body = "\n\n## 무엇인가\n\n설명.\n\n## 왜 이렇게 판단했나\n\n이유.\n"
+        (folder / "entries" / f"{e['id']}.md").write_text("\n".join(lines) + body, encoding="utf-8")
+    return folder
+
+
+def full_catalog(folder):
+    """분야마다 설명 파일 12개(추천 3개), 이름 60자, 한 줄 설명 160자로 꽉 찬 목록."""
+    entries = []
+    for c in CATEGORIES:
+        for i in range(12):
+            e = plugin(f"{c['id']}-entry-{i:02d}", [c["id"]], "recommended" if i < 3 else "watch")
+            e["name"] = "가" * 60
+            e["summary"] = "나" * 160
+            e["evidence"] = "multiple"
+            entries.append(e)
+    return write_catalog(folder, entries)
 
 
 def fake_runner(stdout="", returncode=0, error=None):
@@ -247,6 +284,30 @@ class RecommendTest(unittest.TestCase):
         item = by_id(self.build([entry("b", ["docs"])], state=state))["b"]
         self.assertEqual((item["status"], item["ask"]), ("upgraded", True))
 
+    def test_watch_items_are_short_except_pending(self):
+        state = empty_state()
+        state["decisions"] = {"p": "accepted"}
+        state["seen"] = {"p": "watch"}
+        entries = [
+            entry("a", ["docs"]),
+            entry("w", ["docs"], "watch"),
+            plugin("p", ["docs"], "watch"),
+            plugin("i", ["docs"], "watch"),
+        ]
+        found = by_id(self.build(entries, state=state, installed={"i@market"}))
+        self.assertIn("summary", found["a"])
+        self.assertEqual(found["p"]["status"], "pending")
+        self.assertIn("summary", found["p"])
+        self.assertEqual(set(found["w"]), {"id", "status", "ask", "installed"})
+        self.assertEqual(found["i"]["status"], "installed")
+        self.assertEqual(set(found["i"]), {"id", "name", "status", "ask", "installed"})
+
+    def test_full_watch_keeps_long_items(self):
+        result = build_recommendations(
+            [entry("w", ["docs"], "watch")], CATEGORIES, ["docs"], empty_state(), None, False, full_watch=True
+        )
+        self.assertEqual(by_id(result)["w"]["summary"], "w 설명")
+
     def test_state_ids_missing_from_catalog_are_ignored(self):
         state = {"categories": ["docs"], "decisions": {"gone": "accepted"}, "seen": {"gone": "recommended"}}
         found = by_id(self.build([entry("a", ["docs"])], state=state))
@@ -356,6 +417,56 @@ class CommandLineTest(unittest.TestCase):
         for category in result["categories"]:
             for item in category["recommended"] + category["watch"]:
                 self.assertNotIn("install", item)
+
+    def run_catalog(self, folder, *args):
+        return self.run_main("--catalog", folder, "recommend", "--project", self.project, "--no-installed-check", *args)
+
+    def test_expand_returns_watch_with_summary(self):
+        folder = write_catalog(self.project / "catalog", [
+            entry("a", ["web"]), entry("w1", ["web"], "watch"), entry("w2", ["web"], "watch"),
+            entry("d", ["docs"], "watch"),
+        ])
+        code, out = self.run_catalog(folder, "--categories", "web,docs", "--expand", "web")
+        self.assertEqual(code, 0)
+        result = json.loads(out)
+        self.assertEqual(result["category"], {"id": "web", "name": next(c["name"] for c in CATEGORIES if c["id"] == "web")})
+        self.assertEqual([i["id"] for i in result["watch"]], ["w1", "w2"])
+        for item in result["watch"]:
+            self.assertIn("summary", item)
+            self.assertIn("name", item)
+
+    def test_expand_uses_same_placement(self):
+        folder = write_catalog(self.project / "catalog", [entry("x", ["web", "planning"], "watch")])
+        _, out = self.run_catalog(folder, "--categories", "web", "--expand", "web")
+        self.assertEqual([i["id"] for i in json.loads(out)["watch"]], ["x"])
+        _, out = self.run_catalog(folder, "--categories", "web", "--expand", "planning")
+        self.assertEqual(json.loads(out)["watch"], [])
+        _, out = self.run_catalog(folder, "--categories", "docs", "--expand", "planning")
+        self.assertEqual([i["id"] for i in json.loads(out)["watch"]], ["x"])
+
+    def test_expand_unknown_category_fails(self):
+        for wanted in ("web", "nope"):
+            with self.subTest(wanted=wanted):
+                code, out = self.run_main(
+                    "recommend", "--project", self.project, "--categories", "docs", "--no-installed-check",
+                    "--expand", wanted,
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("docs", out)
+                self.assertIn(wanted, out)
+
+    def test_recommend_output_fits_at_full_caps(self):
+        folder = full_catalog(self.project / "catalog")
+        every = ",".join(c["id"] for c in CATEGORIES if c["group"] == "project")
+        code, out = self.run_catalog(folder, "--categories", every)
+        self.assertEqual(code, 0, out)
+        self.assertLess(len(out), 30000)
+        self.assertEqual(sum(len(c["watch"]) for c in json.loads(out)["categories"]), 9 * len(CATEGORIES))
+        for c in CATEGORIES:
+            code, out = self.run_catalog(folder, "--categories", every, "--expand", c["id"])
+            self.assertEqual(code, 0, out)
+            self.assertLess(len(out), 30000)
+            self.assertEqual(len(json.loads(out)["watch"]), 9)
 
     def test_record_cli_accepts_empty_lists(self):
         code, out = self.run_main(

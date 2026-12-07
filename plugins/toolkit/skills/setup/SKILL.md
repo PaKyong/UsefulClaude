@@ -53,7 +53,7 @@ AskUserQuestion으로 묻는다. 한 질문에 선택지가 4개까지라 두 �
 고른 id를 쉼표로 이어 넣는다. 아무것도 안 골랐으면 `--categories ""`로 준다. `$ARGUMENTS`에 "전부"가 들어 있으면 끝에 `--all`을 붙인다(지난번에 골랐거나 거절했거나 이미 본 것도 다시 묻는다. 이미 깔린 것은 빼고).
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/setup.py" recommend --project "${CLAUDE_PROJECT_DIR}" --categories <id들>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/setup.py" recommend --project "${CLAUDE_PROJECT_DIR}" --categories '<id들>'
 ```
 
 `warnings`가 있으면 보여 준다.
@@ -70,6 +70,7 @@ JSON의 `categories`를 분야 순서대로 보여 준다. 항목의 뜻:
   - `installed`: 이미 깔림
   - `accepted`, `declined`, `seen`: 지난번에 고름, 거절함, 봤음
 - `installed`: 참이면 깔림, 거짓이면 안 깔림, `null`이면 모름(플러그인이 아니거나 확인 실패)
+- 지켜보기(`watch`) 항목은 짧다. `pending`이 아니면 `id`, `status`, `ask`, `installed`만 있고, 깔린 것에만 `name`이 더 있다. 이름과 한 줄 설명은 분야를 펼칠 때(5단계) 받는다.
 
 이렇게 보여 준다.
 
@@ -101,7 +102,13 @@ JSON의 `categories`를 분야 순서대로 보여 준다. 항목의 뜻:
 "자세히 볼 번호나, 지켜보기를 펼칠 분야가 있나요?"라고 묻는다.
 
 - 번호를 고르면 설명 파일 `${CLAUDE_PLUGIN_ROOT}/catalog/entries/<id>.md`를 읽고, "무엇인가", "왜 이렇게 판단했나", 조심할 점(있으면)을 서너 줄로 옮긴다. 출처가 공식인지 여러 곳인지(`evidence`)도 한마디 붙인다.
-- 분야를 펼치면 그 분야 지켜보기 중 `ask`가 참인 것을 `[지켜보기] 이름 — 한 줄 설명`으로 보여 주고, 번호는 앞에서 이어서 매긴다.
+- 분야를 펼치면 3단계와 같은 옵션(`--categories`, `--all`)에 `--expand`를 붙여 그 분야의 지켜보기를 받는다.
+
+  ```bash
+  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/setup.py" recommend --project "${CLAUDE_PROJECT_DIR}" --categories '<id들>' --expand '<분야 id>'
+  ```
+
+  나온 `watch` 중 `ask`가 참이고 `status`가 `pending`이 아닌 것을 `[지켜보기] 이름 — 한 줄 설명`으로 보여 주고, 번호는 앞에서 이어서 매긴다.
 - 없다고 하면 다음으로 간다.
 
 ## 6. 고르기
