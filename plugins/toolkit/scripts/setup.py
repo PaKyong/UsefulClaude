@@ -21,12 +21,17 @@ import catalog
 
 STATE_FILE = Path(".claude/toolkit-setup.json")
 CATALOG_DIR = Path(__file__).resolve().parent.parent / "catalog"
-# 플러그인 id에는 영문, 숫자, 점, 밑줄, 붙임표만 받는다. 설명 파일 글에 셸 기호(; | $ ` 등)가 섞여
-# 사람에게 보여 줄 명령에 그대로 실리는 일을 막는다.
-PLUGIN_ID = r"[A-Za-z0-9._-]+@[A-Za-z0-9._-]+"
+# 플러그인 id는 `<이름>@<곳>`. 이름과 곳은 영문·숫자로 시작하고 끝나며, 가운데에만 점·밑줄·붙임표를 받는다.
+# 이 스크립트가 만드는 설치 명령(install_command)에 셸 기호(; | $ ` 등)나 옵션처럼 보이는 글(-로 시작)이
+# 실리지 않게 하려는 것이다. 설치 명령을 만들 수 없어 install 글을 그대로 보여 주는 길은 이 검사로 막지 못한다.
+NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
+PLUGIN_ID = re.compile(rf"{NAME}@{NAME}")
 INSTALL_PATTERN = re.compile(r"(?:claude plugin install|/plugin install)\s+(\S+)")
-# 명령 한 줄뿐인 install 글. 앞의 "클로드 안에서 "는 어디서 치는지만 알려 주므로 받아 준다.
-SINGLE_COMMAND = re.compile(rf"^(?:클로드 안에서 )?(?:claude plugin install|/plugin install) ({PLUGIN_ID}?)[.,]?$")
+# 명령 한 줄뿐인 install 글(끝에 마침표나 쉼표 하나는 받는다). 앞의 "클로드 안에서 "는 어디서 치는지만
+# 알려 주므로 받아 준다. 글 전체가 맞아야 하므로(fullmatch) 뒤에 다른 줄이나 글이 붙으면 맞지 않는다.
+SINGLE_COMMAND = re.compile(
+    rf"(?:클로드 안에서 )?(?:claude plugin install|/plugin install) (?P<id>{NAME}@{NAME})[.,]?"
+)
 CHECK_FAILED = "설치 여부를 확인하지 못했다. '설치됨' 표시가 없다"
 
 
@@ -44,15 +49,15 @@ def plugin_id(install: str) -> str | None:
     if not match:
         return None
     token = match.group(1).rstrip(",.")
-    return token if re.fullmatch(PLUGIN_ID, token) else None
+    return token if PLUGIN_ID.fullmatch(token) else None
 
 
 def install_command(entry: dict) -> str | None:
     """install 글이 플러그인 설치 명령 한 줄뿐일 때만 터미널 명령을 만든다. 아니면 None."""
-    match = SINGLE_COMMAND.match((entry.get("install") or "").strip())
+    match = SINGLE_COMMAND.fullmatch((entry.get("install") or "").strip())
     if not match:
         return None
-    command = f"claude plugin install {match.group(1)}"
+    command = f"claude plugin install {match.group('id')}"
     if entry.get("scope") == "project":
         command += " --scope project"
     return command
@@ -180,7 +185,7 @@ def _status(e: dict, state: dict, installed: bool | None, show_all: bool) -> tup
     if decision == "accepted" and installed is False:
         return "pending", True
     if decision == "accepted":
-        return "accepted", False
+        return "accepted", show_all
     if before is not None and before != "recommended" and e.get("verdict") == "recommended":
         return "upgraded", True
     if decision == "declined":

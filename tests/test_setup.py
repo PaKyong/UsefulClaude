@@ -107,6 +107,20 @@ class InstallTextTest(unittest.TestCase):
             self.assertIsNone(install_command({"id": "x", "kind": "plugin", "install": text, "scope": "user"}), text)
         self.assertIsNone(plugin_id("/plugin install x@`id`"))
 
+    def test_odd_plugin_names_give_no_command(self):
+        for text in (
+            "claude plugin install --help@x",
+            "claude plugin install x@..",
+            "claude plugin install x@y.,",
+            "claude plugin install x@y\nrm -rf ~",
+            "claude plugin install x@y 그리고 더",
+            "claude plugin install -x@y",
+        ):
+            self.assertIsNone(install_command({"id": "x", "kind": "plugin", "install": text, "scope": "user"}), text)
+        self.assertIsNone(plugin_id("claude plugin install --help@x"))
+        self.assertIsNone(plugin_id("claude plugin install x@.."))
+        self.assertEqual(plugin_id("claude plugin install a-b_c.d@e-f."), "a-b_c.d@e-f")
+
 
 class InstalledPluginsTest(unittest.TestCase):
     def test_installed_plugins_reads_ids_by_scope(self):
@@ -197,6 +211,15 @@ class RecommendTest(unittest.TestCase):
         found = by_id(self.build([plugin("p", ["docs"]), entry("m", ["docs"])], state=state, installed=set()))
         self.assertEqual((found["p"]["status"], found["p"]["ask"]), ("pending", True))
         self.assertEqual((found["m"]["status"], found["m"]["ask"]), ("accepted", False))
+
+    def test_accepted_asked_again_with_show_all(self):
+        state = empty_state()
+        state["decisions"] = {"m": "accepted"}
+        state["seen"] = {"m": "recommended"}
+        entries = [entry("m", ["docs"])]
+        self.assertFalse(by_id(self.build(entries, state=state))["m"]["ask"])
+        item = by_id(self.build(entries, state=state, show_all=True))["m"]
+        self.assertEqual((item["status"], item["ask"]), ("accepted", True))
 
     def test_declined_asked_only_with_show_all(self):
         state = empty_state()
