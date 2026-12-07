@@ -23,7 +23,8 @@ STATE_FILE = Path(".claude/toolkit-setup.json")
 CATALOG_DIR = Path(__file__).resolve().parent.parent / "catalog"
 # 플러그인 id는 `<이름>@<곳>`. 이름과 곳은 영문·숫자로 시작하고 끝나며, 가운데에만 점·밑줄·붙임표를 받는다.
 # 이 스크립트가 만드는 설치 명령(install_command)에 셸 기호(; | $ ` 등)나 옵션처럼 보이는 글(-로 시작)이
-# 실리지 않게 하려는 것이다. 설치 명령을 만들 수 없어 install 글을 그대로 보여 주는 길은 이 검사로 막지 못한다.
+# 실리지 않게 하려는 것이다. 설치 명령을 만들 수 없어 install 글을 그대로 보여 주는 길은
+# catalog.py check가 install의 셸 기호를 막는다.
 NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
 PLUGIN_ID = re.compile(rf"{NAME}@{NAME}")
 INSTALL_PATTERN = re.compile(r"(?:claude plugin install|/plugin install)\s+(\S+)")

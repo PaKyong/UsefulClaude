@@ -147,6 +147,18 @@ class ValidateEntryTest(unittest.TestCase):
         del entry["install"], entry["grants"], entry["scope"]
         self.assertEqual(len(validate_entry(entry, IDS)), 3)
 
+    def test_install_with_shell_symbols_is_error(self):
+        for ch in ";|&$`<>":
+            with self.subTest(symbol=ch):
+                errs = validate_entry(good(install=f"claude plugin install a@b {ch} x"), IDS)
+                self.assertEqual(len(errs), 1)
+                self.assertIn("셸 기호", errs[0])
+                self.assertIn(ch, errs[0])
+
+    def test_install_with_capital_placeholder_is_fine(self):
+        entry = good(install="claude plugin install a@b (그 뒤 /a:configure YOUR_BOT_TOKEN)")
+        self.assertEqual(validate_entry(entry, IDS), [])
+
     def test_method_entry_does_not_need_install(self):
         entry = good(kind="method")
         del entry["install"], entry["grants"], entry["scope"]

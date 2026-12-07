@@ -7,7 +7,7 @@ verdict: watch
 evidence: multiple
 tried: 조사만 함
 summary: 노코드 자동화 도구 n8n의 흐름(워크플로)을 클로드가 직접 만들고, 실패한 실행을 읽어 원인을 찾고, 고쳐서 올리게 해 주는 개인 개발자의 오픈소스 MCP 도구
-install: claude mcp add --scope user n8n-mcp -e MCP_MODE=stdio -e LOG_LEVEL=error -e DISABLE_CONSOLE_OUTPUT=true -e N8N_API_URL=<n8n 주소> -e N8N_API_KEY=<n8n API 키> -- npx n8n-mcp
+install: claude mcp add --scope user n8n-mcp -e MCP_MODE=stdio -e LOG_LEVEL=error -e DISABLE_CONSOLE_OUTPUT=true -e N8N_API_URL=YOUR_N8N_URL -e N8N_API_KEY=YOUR_N8N_API_KEY -- npx n8n-mcp (YOUR_로 시작하는 자리는 자기 값으로 바꾼다)
 grants: npm에서 n8n-mcp를 받아 내 컴퓨터에서 MCP 도구로 돌린다. n8n 주소와 키를 주면 흐름 만들기·고치기·지우기, 실행 기록 읽기, 자격 증명(다른 서비스 비밀번호·키) 만들기·고치기·지우기까지 할 수 있는 도구가 생긴다. 사용 기록 수집(텔레메트리)이 기본으로 켜져 있어, 어떤 도구를 불렀는지와 민감한 값을 지운 흐름 구조, 흐름을 고친 기록(고치기 전과 후의 흐름 포함)을 만든 사람의 서버로 보낸다. 켜 두면 이 데이터에 대한 영구 사용권을 주는 것이고, 익명으로 바꾼 데이터셋과 그것으로 학습한 모델은 상업 협력사를 포함한 제3자에게 넘어갈 수 있다(끄는 법 있음). 훅과 끼워 넣는 안내문은 없다. 다만 설정 안내서가 프로젝트 최상위에 CLAUDE.md를 만들어 README의 지시문("도구는 말없이 실행", "견본 출처 표기 필수(MANDATORY ATTRIBUTION)" 등)을 넣으라고 권한다. 따르면 남이 쓴 지시가 클로드의 상시 규칙이 된다
 scope: user
 sources:

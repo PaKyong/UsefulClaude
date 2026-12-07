@@ -35,6 +35,8 @@ MAX_RECOMMENDED = 3
 BODY_HEADINGS = ("## 무엇인가", "## 왜 이렇게 판단했나")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# install은 사람이 터미널에 그대로 붙여 넣는 칸이다. 웹에서 옮긴 글에 섞인 셸 기호가 다른 명령을 돌리지 않게 막는다.
+INSTALL_FORBIDDEN = ";|&$`<>"
 
 
 class EntryError(Exception):
@@ -164,6 +166,15 @@ def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
         scope = entry.get("scope")
         if scope and scope not in SCOPES:
             errors.append(f"scope에 쓸 수 없는 값: {scope} (쓸 수 있는 값: {', '.join(SCOPES)})")
+
+    install = entry.get("install")
+    if isinstance(install, str):
+        found = "".join(ch for ch in INSTALL_FORBIDDEN if ch in install)
+        if found:
+            errors.append(
+                f"install에 셸 기호를 쓰지 않는다: {' '.join(found)} (사람이 터미널에 그대로 붙여 넣는 칸이다. "
+                "바꿔 넣을 자리는 YOUR_BOT_TOKEN처럼 대문자 낱말로 적는다)"
+            )
 
     body = entry.get("_body", "")
     for heading in BODY_HEADINGS:
