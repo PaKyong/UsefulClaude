@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """물어보기 명령(/toolkit:ask)이 부르는 스크립트. 판단이 필요 없는 일만 한다.
 
-- find: 이름이나 링크로 목록과 초안에서 찾는다(읽기만 함)
-- list: 하고 싶은 일 질문에 쓸 짧은 목록(읽기만 함)
+- find:        이름이나 링크로 목록과 초안에서 찾는다(읽기만 함)
+- list:        하고 싶은 일 질문에 쓸 짧은 목록(읽기만 함)
+- drafts:      쌓인 초안과 그 문제(읽기만 함)
+- check-draft: 초안 하나를 검사한다(읽기만 함)
+- adopt:       이 저장소에서 초안을 목록(entries/)으로 옮긴다
 
 결과는 JSON으로 찍는다. 파이썬 기본 기능만 쓴다.
 """
@@ -230,16 +233,87 @@ def list_entries(entries: list[dict], categories: list[dict], wanted: list[str] 
     return [brief(e) for e in rows]
 
 
-def _read_drafts(drafts_dir: Path | None) -> list[dict]:
+RECOMMENDED_HELP = "초안의 판단을 지켜보기(watch)로 바꾸거나, 이 분야의 추천 하나를 지켜보기로 내린 뒤 다시 실행한다"
+FILES_HELP = "초안의 분야를 바꾸거나, 이 분야의 다른 설명 파일에서 이 분야를 뺀 뒤 다시 실행한다"
+
+
+def _parse(path: Path) -> tuple[dict | None, str | None]:
+    """초안 하나를 읽는다. (설명 파일 dict, None) 또는 읽지 못하면 (None, 문구)."""
+    try:
+        return catalog.parse_entry(path), None
+    except catalog.EntryError as error:
+        return None, str(error)
+    except (OSError, UnicodeDecodeError) as error:
+        return None, f"{path.name}: 파일을 읽을 수 없다 ({error})"
+
+
+def load_drafts(drafts_dir: Path | None, category_ids: set[str]) -> list[dict]:
+    """초안 폴더의 *.md마다 {"id", "name", "path", "errors", "entry"}. 폴더가 없으면 [].
+
+    읽지 못한 파일도 남긴다(entry는 None, id는 파일 이름).
+    """
     if drafts_dir is None or not Path(drafts_dir).is_dir():
         return []
     drafts = []
     for path in sorted(Path(drafts_dir).glob("*.md")):
-        try:
-            drafts.append(catalog.parse_entry(path))
-        except (catalog.EntryError, OSError, UnicodeDecodeError):
+        entry, problem = _parse(path)
+        if entry is None:
+            drafts.append({"id": path.stem, "name": "", "path": str(path), "errors": [problem], "entry": None})
             continue
+        drafts.append({
+            "id": _text(entry.get("id")) or path.stem,
+            "name": _text(entry.get("name")),
+            "path": str(path),
+            "errors": catalog.validate_entry(entry, category_ids),
+            "entry": entry,
+        })
     return drafts
+
+
+def _cap_problems(entries: list[dict], categories: list[dict], draft: dict) -> list[str]:
+    """초안을 더했을 때 초안의 분야에서 생기는 한도 문제. 문제마다 고를 수 있는 길을 붙인다."""
+    wanted = draft.get("categories")
+    if not isinstance(wanted, list):
+        return []
+    mine = [c for c in categories if c["id"] in wanted]
+    problems = []
+    for message in catalog.check_caps(entries + [draft], mine):
+        help_text = RECOMMENDED_HELP if "에 추천 " in message else FILES_HELP
+        problems.append(f"{message}. {help_text}")
+    return problems
+
+
+def check_draft(entries: list[dict], categories: list[dict], path: Path) -> dict:
+    """초안 하나의 문제. {"id", "errors", "cap_problems"}."""
+    path = Path(path)
+    draft, problem = _parse(path)
+    if draft is None:
+        return {"id": path.stem, "errors": [problem], "cap_problems": []}
+    errors = catalog.validate_entry(draft, {c["id"] for c in categories})
+    draft_id = _text(draft.get("id")) or path.stem
+    if any(e.get("id") == draft_id for e in entries):
+        errors.append(f"이미 목록에 있다: {draft_id} (설명 파일을 고칠 일이면 그 파일을 직접 고친다)")
+    return {"id": draft_id, "errors": errors, "cap_problems": _cap_problems(entries, categories, draft)}
+
+
+def adopt(project: Path, entries: list[dict], categories: list[dict], draft: Path) -> Path:
+    """이 저장소에서 초안을 entries/<id>.md로 옮긴다. 넣지 못하면 AskError를 내고 초안은 그대로 둔다."""
+    project, draft = Path(project), Path(draft)
+    if not is_home_repo(project):
+        raise AskError(
+            f"초안을 목록에 넣는 일은 이 저장소(마켓플레이스 {HOME_MARKETPLACE})에서만 한다. 초안은 그대로 둔다: {project}"
+        )
+    report = check_draft(entries, categories, draft)
+    if report["errors"]:
+        raise AskError("초안에 문제가 있어 넣지 않았다. 초안은 그대로 둔다.\n" + "\n".join(report["errors"]))
+    if report["cap_problems"]:
+        raise AskError("분야 한도를 넘어 넣지 않았다. 초안은 그대로 둔다.\n" + "\n".join(report["cap_problems"]))
+    target = project / "plugins" / "toolkit" / "catalog" / "entries" / f"{report['id']}.md"
+    if target.exists():
+        raise AskError(f"이미 있는 설명 파일이라 넣지 않았다. 초안은 그대로 둔다: {target}")
+    target.write_text(draft.read_text(encoding="utf-8"), encoding="utf-8")
+    draft.unlink()
+    return target
 
 
 def _ids(text: str) -> list[str]:
@@ -251,7 +325,7 @@ def _print(data) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="물어보기 명령의 목록 찾기")
+    parser = argparse.ArgumentParser(description="물어보기 명령의 목록 찾기와 초안 다루기")
     commands = parser.add_subparsers(dest="command", required=True)
 
     finder = commands.add_parser("find", help="이름이나 링크로 찾기 (읽기만 함)")
@@ -263,6 +337,18 @@ def main(argv: list[str] | None = None) -> int:
     lister.add_argument("--project", type=Path, help="지금 프로젝트 폴더")
     lister.add_argument("--categories", default="", help="분야 id (쉼표로). 안 주면 전부")
 
+    shower = commands.add_parser("drafts", help="쌓인 초안과 그 문제 (읽기만 함)")
+    shower.add_argument("--dir", type=Path, required=True, help="초안 폴더")
+    shower.add_argument("--project", type=Path, help="지금 프로젝트 폴더")
+
+    checker = commands.add_parser("check-draft", help="초안 하나 검사 (읽기만 함)")
+    checker.add_argument("--file", type=Path, required=True, help="초안 파일")
+    checker.add_argument("--project", type=Path, help="지금 프로젝트 폴더")
+
+    mover = commands.add_parser("adopt", help="이 저장소에서 초안을 목록으로 옮긴다")
+    mover.add_argument("--draft", type=Path, required=True, help="초안 파일")
+    mover.add_argument("--project", type=Path, required=True, help="이 저장소 폴더")
+
     args = parser.parse_args(argv)
     home = args.project is not None and is_home_repo(args.project)
     catalog_dir = catalog_dir_for(args.project)
@@ -273,19 +359,34 @@ def main(argv: list[str] | None = None) -> int:
         print(f"목록에 문제 {len(errors)}개. 멈췄다")
         return 1
 
+    category_ids = {c["id"] for c in categories}
     try:
         if args.command == "find":
-            result = find(entries, _read_drafts(args.drafts), args.query)
+            drafts = [d["entry"] for d in load_drafts(args.drafts, category_ids) if d["entry"] is not None]
+            result = find(entries, drafts, args.query)
             result["home_repo"] = home
             _print(result)
-            return 0
-        _print({
-            "home_repo": home,
-            "entries_dir": str(catalog_dir / "entries"),
-            "entries": list_entries(entries, categories, _ids(args.categories)),
-        })
+        elif args.command == "list":
+            _print({
+                "home_repo": home,
+                "entries_dir": str(catalog_dir / "entries"),
+                "entries": list_entries(entries, categories, _ids(args.categories)),
+            })
+        elif args.command == "drafts":
+            rows = []
+            for draft in load_drafts(args.dir, category_ids):
+                report = check_draft(entries, categories, Path(draft["path"]))
+                rows.append({
+                    "id": draft["id"], "name": draft["name"], "path": draft["path"],
+                    "errors": report["errors"], "cap_problems": report["cap_problems"],
+                })
+            _print({"home_repo": home, "drafts": rows})
+        elif args.command == "check-draft":
+            _print(check_draft(entries, categories, args.file))
+        else:
+            _print({"written": str(adopt(args.project, entries, categories, args.draft))})
         return 0
-    except AskError as error:
+    except (AskError, OSError) as error:
         print(error)
         return 1
 

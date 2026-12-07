@@ -254,5 +254,105 @@ class HomeRepoTest(TempDirTest):
         self.assertEqual(json.loads(out)["query"], "-x")
 
 
+
+IDS = {c["id"] for c in CATEGORIES}
+
+
+def many(prefix, count, categories, verdict="watch"):
+    return [entry(f"{prefix}{i}", categories=categories, verdict=verdict) for i in range(count)]
+
+
+class DraftTest(TempDirTest):
+    def draft(self, e, folder=None, text=None):
+        folder = folder or self.dir / "drafts"
+        folder.mkdir(exist_ok=True)
+        path = folder / f"{e['id']}.md"
+        path.write_text(text if text is not None else entry_text(e), encoding="utf-8")
+        return path
+
+    def test_load_drafts_missing_dir_and_broken_file(self):
+        self.assertEqual(ask.load_drafts(self.dir / "none", IDS), [])
+        self.draft({"id": "no-front"}, text="## 무엇인가\n")
+        self.draft({"id": "wrong-id"}, text=entry_text(entry("other-id")))
+        drafts = {d["id"]: d for d in ask.load_drafts(self.dir / "drafts", IDS)}
+        self.assertEqual(set(drafts), {"no-front", "other-id"})
+        self.assertIsNone(drafts["no-front"]["entry"])
+        self.assertTrue(drafts["no-front"]["errors"])
+        self.assertTrue(drafts["other-id"]["errors"])
+
+    def test_check_draft_reports_problems(self):
+        dup = self.draft(entry("dup"))
+        report = ask.check_draft([entry("dup")], CATEGORIES, dup)
+        self.assertTrue(any("이미 목록에 있다" in e for e in report["errors"]), report)
+
+        rec = self.draft(entry("new-rec", categories=["docs"], verdict="recommended"))
+        report = ask.check_draft(many("r", 3, ["docs"], "recommended"), CATEGORIES, rec)
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(len(report["cap_problems"]), 1)
+
+        broken = self.draft({"id": "broken"}, text="앞 구역 없음\n")
+        report = ask.check_draft([], CATEGORIES, broken)
+        self.assertEqual(report["id"], "broken")
+        self.assertEqual(len(report["errors"]), 1)
+        self.assertEqual(report["cap_problems"], [])
+
+    def test_adopt_moves_draft_into_entries(self):
+        home = self.make_home_repo()
+        draft = self.draft(entry("fresh", categories=["data-ml"], kind="method"))
+        text = draft.read_text(encoding="utf-8")
+        target = ask.adopt(home, [], CATEGORIES, draft)
+        self.assertEqual(target, home / "plugins" / "toolkit" / "catalog" / "entries" / "fresh.md")
+        self.assertEqual(target.read_text(encoding="utf-8"), text)
+        self.assertFalse(draft.exists())
+
+    def test_adopt_refuses_and_keeps_draft(self):
+        home = self.make_home_repo()
+        plain = self.dir / "plain"
+        plain.mkdir()
+        self.add_entry(home, entry("exists"))
+        cases = [
+            ("다른 곳", plain, [], entry("fine"), None),
+            ("검사 오류", home, [], entry("bad", kind="nope"), None),
+            ("추천 한도", home, many("r", 3, ["docs"], "recommended"),
+             entry("rec", categories=["docs"], verdict="recommended"), "watch"),
+            ("설명 파일 한도", home, many("w", 12, ["docs"]), entry("more", categories=["docs"]), "분야를 바꾸거나"),
+            ("이미 있는 파일", home, [], entry("exists"), None),
+        ]
+        for label, project, entries, e, words in cases:
+            with self.subTest(label):
+                draft = self.draft(e)
+                with self.assertRaises(AskError) as caught:
+                    ask.adopt(project, entries, CATEGORIES, draft)
+                self.assertTrue(draft.exists())
+                if words:
+                    self.assertIn(words, str(caught.exception))
+
+    def test_cli_adopt_returns_1_outside_home_repo(self):
+        draft = self.draft(entry("fine"))
+        code, out = run_main(["adopt", "--draft", str(draft), "--project", str(self.dir)])
+        self.assertEqual(code, 1)
+        self.assertTrue(out.strip())
+        self.assertTrue(draft.exists())
+
+    def test_cli_find_reads_drafts_folder(self):
+        self.draft({"id": "broken-draft"}, text="앞 구역 없음\n")
+        self.draft(entry("draft-one"))
+        folder = str(self.dir / "drafts")
+        code, out = run_main(["find", "--query", "draft", "--drafts", folder])
+        self.assertEqual(code, 0)
+        self.assertEqual(matches(json.loads(out), "drafts"), [("draft-one", "partial")])
+
+    def test_cli_drafts_lists_each_draft_with_problems(self):
+        self.draft({"id": "broken-draft"}, text="앞 구역 없음\n")
+        self.draft(entry("draft-one"))
+        code, out = run_main(["drafts", "--dir", str(self.dir / "drafts")])
+        self.assertEqual(code, 0)
+        drafts = {d["id"]: d for d in json.loads(out)["drafts"]}
+        self.assertEqual(set(drafts), {"broken-draft", "draft-one"})
+        self.assertTrue(drafts["broken-draft"]["errors"])
+        self.assertEqual(drafts["draft-one"]["errors"], [])
+        self.assertIn("cap_problems", drafts["draft-one"])
+        self.assertNotIn("entry", drafts["draft-one"])
+
 if __name__ == "__main__":
     unittest.main()
