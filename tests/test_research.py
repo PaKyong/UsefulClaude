@@ -1,4 +1,5 @@
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -175,6 +176,15 @@ class FetchTest(unittest.TestCase):
         self.assertIn("한 시간 60번", str(caught.exception))
 
 
+    def test_fetch_incomplete_read_becomes_research_error(self):
+        class Cut(FakeResponse):
+            def read(self):
+                raise http.client.IncompleteRead(b"part", 100)
+
+        with self.assertRaises(ResearchError) as caught:
+            fetch_text(raw("community", OLD), opener=lambda request, timeout: Cut(request.full_url, ""))
+        self.assertIn("읽지 못했다", str(caught.exception))
+
 class RefTest(unittest.TestCase):
     def test_refs_must_be_full_sha(self):
         self.assertEqual(check_ref(OLD), OLD)
@@ -279,7 +289,7 @@ class StateTest(unittest.TestCase):
         self.write_baseline()
         names = [f"p{i:02d}" for i in range(45)]
         fetch = fake_fetch({raw("official", OLD): market([]), raw("official", NEW): market(names)})
-        code, out = run_main(["record", "--state", self.state, "--refs", f"official={NEW}"], fetch)
+        code, out = run_main(["record", "--state", self.state, "--state-id", research.state_id(self.state), "--refs", f"official={NEW}"], fetch)
         self.assertEqual(code, 0, out)
         state = load_state(self.state)
         self.assertEqual(state["refs"]["official"], NEW)
@@ -289,10 +299,30 @@ class StateTest(unittest.TestCase):
         _, plugins, renames = parse_marketplace(market(names))
         self.assertEqual(new_names(plugins, plugins, renames, state["backlog"]["official"]), names[SHOWN:])
 
+    def test_record_refs_needs_state_id_from_scan(self):
+        self.write_baseline()
+        names = [f"p{i:02d}" for i in range(45)]
+        fetch = fake_fetch({raw("official", OLD): market([]), raw("official", NEW): market(names)})
+        before = self.state.read_text(encoding="utf-8")
+        for extra in ([], ["--state-id", "0" * 16]):
+            with self.subTest(extra=extra):
+                code, out = run_main(["record", "--state", self.state, *extra, "--refs", f"official={NEW}"], fetch)
+                self.assertEqual(code, 1)
+                self.assertEqual(self.state.read_text(encoding="utf-8"), before)
+        seen = research.state_id(self.state)
+        code, out = run_main(["record", "--state", self.state, "--state-id", seen, "--refs", f"official={NEW}"], fetch)
+        self.assertEqual(code, 0, out)
+        after = self.state.read_text(encoding="utf-8")
+        code, out = run_main(["record", "--state", self.state, "--state-id", seen, "--refs", f"official={NEW}"], fetch)
+        self.assertEqual(code, 1)
+        self.assertIn("scan", out)
+        self.assertEqual(self.state.read_text(encoding="utf-8"), after)
+        self.assertEqual(len(load_state(self.state)["backlog"]["official"]), 15)
+
     def test_record_refs_partial_keeps_other_sources(self):
         self.write_baseline()
         fetch = fake_fetch({raw("official", OLD): market(["a"]), raw("official", NEW): market(["a", "b"])})
-        code, out = run_main(["record", "--state", self.state, "--refs", f"official={NEW}"], fetch)
+        code, out = run_main(["record", "--state", self.state, "--state-id", research.state_id(self.state), "--refs", f"official={NEW}"], fetch)
         self.assertEqual(code, 0, out)
         state = load_state(self.state)
         self.assertEqual(state["refs"], {"official": NEW, "community": OLD, "changelog": OLD})
@@ -303,11 +333,11 @@ class StateTest(unittest.TestCase):
         fetch = fake_fetch({raw("changelog", NEW): changelog("2.1.332", "2.1.331", "2.1.330", "2.1.329")})
         for extra in ([], ["--changelog-through", "9.9.9"], ["--changelog-through", "2.1.329"]):
             with self.subTest(extra=extra):
-                code, out = run_main(["record", "--state", self.state, "--refs", f"changelog={NEW}", *extra], fetch)
+                code, out = run_main(["record", "--state", self.state, "--state-id", research.state_id(self.state), "--refs", f"changelog={NEW}", *extra], fetch)
                 self.assertEqual(code, 1)
                 self.assertEqual(self.state.read_text(encoding="utf-8"), before)
         code, out = run_main(
-            ["record", "--state", self.state, "--refs", f"changelog={NEW}", "--changelog-through", "2.1.331"], fetch
+            ["record", "--state", self.state, "--state-id", research.state_id(self.state), "--refs", f"changelog={NEW}", "--changelog-through", "2.1.331"], fetch
         )
         self.assertEqual(code, 0, out)
         state = load_state(self.state)
@@ -317,20 +347,20 @@ class StateTest(unittest.TestCase):
         before = self.write_baseline()
         for spec in ("official=main", "nowhere=" + NEW, "official"):
             with self.subTest(spec=spec):
-                code, out = run_main(["record", "--state", self.state, "--refs", spec], fake_fetch({}))
+                code, out = run_main(["record", "--state", self.state, "--state-id", research.state_id(self.state), "--refs", spec], fake_fetch({}))
                 self.assertEqual(code, 1)
                 self.assertEqual(self.state.read_text(encoding="utf-8"), before)
 
     def test_record_keeps_state_when_a_source_fails(self):
         before = self.write_baseline()
         fetch = fake_fetch({raw("official", NEW): market(["a"])})
-        code, out = run_main(["record", "--state", self.state, "--refs", f"official={NEW}"], fetch)
+        code, out = run_main(["record", "--state", self.state, "--state-id", research.state_id(self.state), "--refs", f"official={NEW}"], fetch)
         self.assertEqual(code, 1)
         self.assertIn("읽지 못했다", out)
         self.assertEqual(self.state.read_text(encoding="utf-8"), before)
 
     def test_record_refs_without_state_fails(self):
-        code, out = run_main(["record", "--state", self.state, "--refs", f"official={NEW}"], fake_fetch({}))
+        code, out = run_main(["record", "--state", self.state, "--state-id", research.state_id(self.state), "--refs", f"official={NEW}"], fake_fetch({}))
         self.assertEqual(code, 1)
         self.assertIn("--as-of", out)
 
@@ -447,8 +477,14 @@ class ChangesTest(unittest.TestCase):
         self.entries = self.root / "plugins" / "toolkit" / "catalog" / "entries"
         self.entries.mkdir(parents=True)
         self.git("init", "-q", "-b", "main")
-        for e in (entry("keep", ["docs"]), entry("change", ["docs"]), entry("drop", ["docs"], verdict="recommended")):
+        used = entry("used", ["docs"], verdict="recommended")
+        used["tried"] = "써 봄 (2026-12-01)"
+        used2 = dict(used, id="used2", name="used2")
+        for e in (entry("keep", ["docs"]), entry("change", ["docs"]), entry("drop", ["docs"], verdict="recommended"), used, used2):
             (self.entries / f"{e['id']}.md").write_text(entry_text(e), encoding="utf-8")
+        (self.entries.parent / "README.md").write_text("표\n", encoding="utf-8")
+        (self.root / "reports").mkdir()
+        (self.root / "reports" / "old.md").write_text("지난 보고서\n", encoding="utf-8")
         self.git("add", ".")
         self.git("commit", "-q", "-m", "first")
         self.git("switch", "-q", "-c", "research/2026-12-14")
@@ -473,6 +509,34 @@ class ChangesTest(unittest.TestCase):
         self.assertIn("고침", changed)
         self.assertIn("watch → recommended", changed)
         self.assertIn("docs → docs, web", changed)
+
+    def test_changes_lists_other_changed_files(self):
+        (self.entries.parent / "README.md").write_text("새 표\n", encoding="utf-8")
+        (self.entries.parent / "RESEARCH.md").write_text("바꾼 안내\n", encoding="utf-8")
+        (self.root / "reports" / "old.md").unlink()
+        (self.root / "elsewhere.md").write_text("밖\n", encoding="utf-8")
+        text = changes("main", subprocess.run, root=self.root)
+        self.assertIn("그 밖에 바뀐 파일: `plugins/toolkit/catalog/README.md` (고침)", text)
+        self.assertIn("그 밖에 바뀐 파일: `plugins/toolkit/catalog/RESEARCH.md` (추가)", text)
+        self.assertIn("그 밖에 바뀐 파일: `reports/old.md` (지움)", text)
+        self.assertNotIn("elsewhere", text)
+        self.assertEqual(len(text.splitlines()), 3, text)
+
+    def test_changes_warns_on_used_entries(self):
+        (self.entries / "used.md").unlink()
+        lowered = entry("used2", ["docs"], verdict="watch")
+        lowered["tried"] = "써 봄 (2026-12-01)"
+        (self.entries / "used2.md").write_text(entry_text(lowered), encoding="utf-8")
+        text = changes("main", subprocess.run, root=self.root)
+        [deleted] = [l for l in text.splitlines() if "`used`" in l]
+        [changed] = [l for l in text.splitlines() if "`used2`" in l]
+        for line in (deleted, changed):
+            self.assertIn("⚠", line)
+            self.assertIn("써 봄 (2026-12-01)", line)
+        raised = entry("change", ["docs"], verdict="recommended")
+        (self.entries / "change.md").write_text(entry_text(raised), encoding="utf-8")
+        [plain] = [l for l in changes("main", subprocess.run, root=self.root).splitlines() if "`change`" in l]
+        self.assertNotIn("⚠", plain)
 
     def test_changes_with_nothing_and_bad_base(self):
         self.assertEqual(changes("main", subprocess.run, root=self.root), "- 바뀐 설명 파일 없음")
@@ -527,6 +591,7 @@ class CommandTest(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual(result["refs"], {"official": NEW, "community": NEW, "changelog": NEW})
         self.assertEqual(result["baseline_refs"]["official"], OLD)
+        self.assertEqual(result["state_id"], research.state_id(self.state))
         self.assertEqual((result["official"]["total"], len(result["official"]["new"])), (60, SHOWN))
         self.assertEqual((result["community"]["total"], len(result["community"]["new"])), (500, SHOWN))
         self.assertEqual(result["official"]["new"][0]["name"], "n00")
@@ -552,6 +617,7 @@ class CommandTest(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual(len(result["official"]["new"]), SHOWN)
         self.assertEqual(len(result["community"]["new"]), SHOWN)
+        self.assertEqual(len(result["official"]["new"][0]["name"]), 64)
 
     def test_scan_cli_survives_one_failed_source(self):
         pages = self.pages(market(["w00"]), market(["w00", "n1"]), market(["c1"]), market(["c1", "c2"], source="community"))

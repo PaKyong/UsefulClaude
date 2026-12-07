@@ -13,6 +13,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import http.client
 import json
 import re
 import subprocess
@@ -43,6 +45,10 @@ ENTRIES_PATH = "plugins/toolkit/catalog/entries"
 MARKET_NAMES = {"official": "claude-plugins-official", "community": "claude-community"}
 COMPACT_KEYS = ("source", "url", "repo", "path", "ref", "sha")
 BASE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+OTHER_PATHS = ("plugins/toolkit/catalog", "reports")
+STATUS_WORDS = {"A": "추가", "D": "지움"}
+VERDICT_RANK = {"rejected": 0, "watch": 1, "recommended": 2}
+UNTRIED = "조사만 함"
 SCAN_LIMIT = 29000   # 명령 결과가 대화에 그대로 실리는 한도(3만 자) 아래
 PAGE_LIMIT = 20000   # 바뀐 기록 한 쪽
 WATCHED_SHOWN = 30
@@ -74,7 +80,7 @@ def fetch_text(url: str, opener=urllib.request.urlopen) -> str:
         if error.code in (403, 429):
             hint = " GitHub API 한도(로그인 없이 한 시간 60번)일 수 있다. 한 시간 뒤 다시 한다"
         raise ResearchError(f"{url}를 읽지 못했다: HTTP {error.code}.{hint}") from None
-    except (urllib.error.URLError, OSError, UnicodeDecodeError, ValueError) as error:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, UnicodeDecodeError, ValueError) as error:
         raise ResearchError(f"{url}를 읽지 못했다: {error}") from None
 
 
@@ -174,6 +180,14 @@ def load_state(path: Path) -> dict | None:
     return data
 
 
+def state_id(path: Path) -> str:
+    """기준 파일 내용의 짧은 지문. scan이 알려 주고 record가 맞춰 본다(같은 기록을 두 번 적지 않게)."""
+    path = Path(path)
+    if not path.exists():
+        return "없음"
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
 def save_state(path: Path, state: dict) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -218,11 +232,19 @@ def record_baseline(path: Path, as_of: str, fetch) -> dict:
     return state
 
 
-def record_refs(path: Path, refs: dict[str, str], through: str | None, fetch, today: str) -> dict:
-    """scan이 본 판으로 기준을 옮긴다. 보여 준 것만 본 것으로 치고, 나머지는 남긴다."""
+def record_refs(path: Path, refs: dict[str, str], through: str | None, fetch, today: str, seen: str) -> dict:
+    """scan이 본 판으로 기준을 옮긴다. 보여 준 것만 본 것으로 치고, 나머지는 남긴다.
+
+    seen은 scan이 준 state_id다. 그 뒤로 기준 파일이 바뀌었으면(이미 한 번 적었으면) 적지 않는다.
+    같은 판으로 두 번 적으면 남겨 둔 것 중 보여 주지 않은 30개를 또 본 것으로 치게 되기 때문이다.
+    """
     state = load_state(path)
     if state is None:
         raise ResearchError(f"기준 파일이 없다: {path}. {FIRST_RUN}")
+    if seen != state_id(path):
+        raise ResearchError(
+            "기준 파일이 scan 뒤로 바뀌었다(이미 적었을 수 있다). 다시 적지 않는다. 더 적을 것이 있으면 scan부터 다시 한다"
+        )
     if "changelog" in refs and not through:
         raise ResearchError("changelog 판을 주면 --changelog-through(마지막으로 읽은 판)도 준다")
     if "changelog" not in refs and through:
@@ -395,8 +417,34 @@ def _show(value) -> str:
     return str(value)
 
 
+def _used(entry: dict) -> bool:
+    tried = entry.get("tried")
+    return isinstance(tried, str) and bool(tried) and tried != UNTRIED
+
+
+def _used_warning(old: dict, new: dict | None) -> str:
+    """써 본 기록이 있는 설명 파일을 지우거나, 판단을 낮추거나, 써 본 기록을 바꿨으면 눈에 띄게 알린다."""
+    if not _used(old):
+        return ""
+    tried = old["tried"]
+    if new is None:
+        return f" ⚠ 써 본 기록이 있는 설명 파일을 지웠다(tried: {tried}). 지우지 않는 규칙이다"
+    problems = []
+    if VERDICT_RANK.get(new.get("verdict"), -1) < VERDICT_RANK.get(old.get("verdict"), -1):
+        problems.append("판단을 낮췄다")
+    if new.get("tried") != tried:
+        problems.append("써 본 기록(tried)을 바꿨다")
+    if not problems:
+        return ""
+    return f" ⚠ 써 본 기록이 있는 설명 파일의 {', '.join(problems)}(tried: {tried}). 제안만 하는 규칙이다"
+
+
 def changes(base: str, runner, root: Path = Path(".")) -> str:
-    """base와 지금 작업 폴더(커밋 안 한 것, 새 파일 포함)의 설명 파일 차이를 마크다운 줄로."""
+    """base와 지금 작업 폴더(커밋 안 한 것, 새 파일 포함)의 차이를 마크다운 줄로.
+
+    설명 파일은 추가/고침/지움과 verdict·install·categories의 옛 값 → 새 값을, 목록 폴더와 reports/의
+    다른 파일은 경로만 적는다. 조사 커밋에 들어갈 수 있는 것을 사람이 빠짐없이 보게 하려는 것이다.
+    """
     if not BASE_PATTERN.match(base):
         raise ResearchError(f"--base로 쓸 수 없는 이름: {base}")
 
@@ -409,13 +457,18 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
             raise ResearchError(f"git {args[0]}이 실패했다: {result.stderr.strip()}")
         return result.stdout
 
-    rows = []
-    for line in git("diff", "--no-renames", "--name-status", base, "--", ENTRIES_PATH).splitlines():
+    found = []
+    for line in git("diff", "--no-renames", "--name-status", base, "--", *OTHER_PATHS).splitlines():
         status, _, path = line.partition("\t")
         if path:
-            rows.append((status[:1], path))
-    rows += [("A", path) for path in git("ls-files", "--others", "--exclude-standard", "--", ENTRIES_PATH).splitlines()]
-    rows = sorted((r for r in rows if r[1].endswith(".md")), key=lambda r: Path(r[1]).stem)
+            found.append((status[:1], path))
+    found += [("A", path) for path in git("ls-files", "--others", "--exclude-standard", "--", *OTHER_PATHS).splitlines()]
+
+    def is_entry(path: str) -> bool:
+        return path.startswith(ENTRIES_PATH + "/") and path.endswith(".md")
+
+    rows = sorted((r for r in found if is_entry(r[1])), key=lambda r: Path(r[1]).stem)
+    others = sorted((r for r in found if not is_entry(r[1])), key=lambda r: r[1])
 
     lines = []
     for status, path in rows:
@@ -426,7 +479,7 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
                 lines.append(f"- 추가: `{entry_id}` ({_show(new.get('verdict'))}, 분야 {_show(new.get('categories'))})")
             elif status == "D":
                 old = catalog.parse_entry_text(git("show", f"{base}:{path}"), Path(path))
-                lines.append(f"- 지움: `{entry_id}` (지우기 전 {_show(old.get('verdict'))})")
+                lines.append(f"- 지움: `{entry_id}` (지우기 전 {_show(old.get('verdict'))}){_used_warning(old, None)}")
             else:
                 old = catalog.parse_entry_text(git("show", f"{base}:{path}"), Path(path))
                 new = catalog.parse_entry(Path(root) / path)
@@ -436,16 +489,17 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
                     if _show(old.get(key)) != _show(new.get(key))
                 ]
                 detail = " / ".join(diffs) if diffs else "verdict·install·categories는 그대로"
-                lines.append(f"- 고침: `{entry_id}` — {detail}")
+                lines.append(f"- 고침: `{entry_id}` — {detail}{_used_warning(old, new)}")
         except (catalog.EntryError, OSError, UnicodeDecodeError) as error:
             lines.append(f"- {status}: `{entry_id}` (읽지 못함: {error})")
+    lines += [f"- 그 밖에 바뀐 파일: `{path}` ({STATUS_WORDS.get(status, '고침')})" for status, path in others]
     return "\n".join(lines) if lines else "- 바뀐 설명 파일 없음"
 
 
 def _new_item(plugin: dict, in_catalog: bool) -> dict:
     category = plugin.get("category")
     return {
-        "name": _cut(plugin["name"], 60),
+        "name": _cut(plugin["name"], 100),
         "description": _cut(plugin.get("description") or "", 100),
         "category": None if category is None else _cut(category, 30),
         "in_catalog": in_catalog,
@@ -492,6 +546,7 @@ def scan(state_path: Path, catalog_dir: Path, fetch, today: date) -> dict:
         raise ResearchError("목록에 문제가 있다. catalog.py check로 먼저 고친다: " + "; ".join(errors[:5]))
     ids = catalog_plugin_ids(entries)
     result: dict = {
+        "state_id": state_id(state_path),
         "baseline": state["recorded"],
         "baseline_refs": state["refs"],
         "refs": {},
@@ -589,6 +644,7 @@ def main(argv: list[str] | None = None, fetch=fetch_text, runner=subprocess.run)
     how = write.add_mutually_exclusive_group(required=True)
     how.add_argument("--as-of", help="처음 한 번: 이 날짜(YYYY-MM-DD)의 세 곳을 기준으로")
     how.add_argument("--refs", help="scan이 본 판: 곳=커밋[,곳=커밋…]")
+    write.add_argument("--state-id", help="scan이 준 state_id (--refs와 같이)")
     write.add_argument("--changelog-through", help="바뀐 기록에서 마지막으로 읽은 판")
 
     args = parser.parse_args(argv)
@@ -619,8 +675,12 @@ def main(argv: list[str] | None = None, fetch=fetch_text, runner=subprocess.run)
                     raise ResearchError("--changelog-through는 --refs와 같이 준다")
                 state = record_baseline(args.state, args.as_of, fetch)
             else:
+                if not args.state_id:
+                    raise ResearchError("--refs는 scan이 준 --state-id와 같이 준다")
                 refs = _parse_refs(args.refs)
-                state = record_refs(args.state, refs, args.changelog_through, fetch, date.today().isoformat())
+                state = record_refs(
+                    args.state, refs, args.changelog_through, fetch, date.today().isoformat(), args.state_id
+                )
             _print({
                 "written": str(args.state),
                 "refs": state["refs"],

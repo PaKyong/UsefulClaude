@@ -46,6 +46,7 @@ python3 plugins/toolkit/scripts/research.py scan --state reports/research-state.
 
 - 기준 파일이 없거나 깨졌다는 문구로 실패하면 그대로 보고하고 멈춘다.
 - 나오는 칸:
+  - `state_id`: 지금 기준 파일의 지문. 9단계에 그대로 넘긴다
   - `baseline`: 지난번 조사 날짜. `baseline_refs`는 그때 본 판(커밋), `refs`는 지금 판
   - `official`, `community`: 새 플러그인. `total`이 전체 수, `new`는 이번에 보여 주는 것(목록마다 30개까지). 나머지는 다음 조사가 먼저 보여 준다
   - `changelog`: 기준 판(`since`)과 그 뒤 새 판 수(`new_versions`)
@@ -137,7 +138,10 @@ python3 -m unittest discover -s tests
 python3 plugins/toolkit/scripts/research.py changes --base main
 ```
 
-`reports/research-<오늘>.md`를 쓴다. 짧게 쓰고, 설명 파일에 쓴 내용을 되풀이하지 않는다. 쉬운 한국어로(`~/.claude/CLAUDE.md`의 글쓰기 규칙). 순서:
+- `⚠` 줄이 있으면 써 본 기록이 있는 설명 파일을 지웠거나 낮춘 것이다. 그 파일을 main 판으로 되돌리고(`git checkout main -- '<그 파일>'`) 보고서의 "바꾼 것"에 제안으로만 적는다. 그리고 다시 뽑는다.
+- "그 밖에 바뀐 파일"에 `plugins/toolkit/catalog/README.md`(분야별 표) 말고 다른 것이 있으면, 이 명령이 고칠 파일이 아니다. 고친 것은 main 판으로 되돌리고 새로 만든 것은 지운 뒤 다시 뽑는다. 무엇이었는지 보고서의 "확인하지 못한 것"에 적는다.
+
+그다음 `reports/research-<오늘>.md`를 쓴다. 짧게 쓰고, 설명 파일에 쓴 내용을 되풀이하지 않는다. 쉬운 한국어로(`~/.claude/CLAUDE.md`의 글쓰기 규칙). 순서:
 
 1. **요약**: 몇 줄. 넣은 것, 고친 것, 뺀 것 개수
 2. **새로 나온 것**: 이번에 본 새 플러그인, 바뀐 기록의 새 기능, 웹에서 찾은 것
@@ -155,22 +159,23 @@ python3 plugins/toolkit/scripts/research.py changes --base main
 ## 9. 기준 적기
 
 ```bash
-python3 plugins/toolkit/scripts/research.py record --state reports/research-state.json --refs '<곳=커밋을 쉼표로 이은 것>' --changelog-through '<읽은 판>'
+python3 plugins/toolkit/scripts/research.py record --state reports/research-state.json --state-id '<scan의 state_id>' --refs '<곳=커밋을 쉼표로 이은 것>' --changelog-through '<읽은 판>'
 ```
 
 - `--refs`에는 2단계 `scan`이 준 `refs`를 그대로 쓴다(`official=…,community=…,changelog=…`). `refs`에 없는 곳은 뺀다.
 - 바뀐 기록을 읽지 못했으면 `changelog=…`와 `--changelog-through`를 뺀다.
 - 뺀 곳은 다음 조사가 같은 데서부터 다시 본다. 보여 주지 못한 새 플러그인은 이 명령이 "남은 것"으로 적어 두고, 다음 `scan`이 먼저 보여 준다.
 - 이 명령은 확인 창이 뜬다. 실패하면 커밋하지 않고 멈춰서 보고한다.
+- 한 번 적은 뒤에는 같은 `state_id`로 다시 적지 못한다(남겨 둔 새 플러그인을 또 본 것으로 치지 않게). 이미 적었다는 문구가 나오면 다시 돌리지 않고 10단계로 간다.
 
 ## 10. 커밋
 
 ```bash
-git add -A plugins/toolkit/catalog reports
+git add plugins/toolkit/catalog/entries plugins/toolkit/catalog/README.md reports/research-<오늘>.md reports/research-state.json
 git status --short
 git commit -m "자동 조사 <오늘>"
 ```
 
-`git status --short`에 위 두 폴더 밖의 파일이 나오면 커밋하지 않고 멈춰서 보고한다. 커밋 메시지 끝에는 이 저장소가 쓰는 `Co-Authored-By` 줄을 붙인다. 푸시하지 않는다.
+`git status --short`의 줄마다 둘째 글자가 공백이어야 한다(바뀐 것이 모두 위 네 곳에 있고 스테이징됨). 아니면 커밋하지 않고 멈춰서 그 파일을 보고한다. 커밋 메시지 끝에는 이 저장소가 쓰는 `Co-Authored-By` 줄을 붙인다. 푸시하지 않는다.
 
 마지막에 사람에게 알린다: 브랜치 이름, 보고서 경로, 넣은 것·고친 것·뺀 것 개수, 다음으로 넘긴 것, 멈춘 곳이 있으면 그 까닭.
