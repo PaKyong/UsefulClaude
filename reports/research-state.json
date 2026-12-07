@@ -3,11 +3,11 @@
   "community": [],
   "official": []
  },
- "changelog_version": "2.1.336",
- "recorded": "2026-12-04",
+ "changelog_version": "2.1.337",
+ "recorded": "2026-12-07",
  "refs": {
-  "changelog": "d0f20d0b76d8bf6deb20e466812da7cc7190ab27",
+  "changelog": "b7726e05be241ee866a4f396997003165854854e",
   "community": "24479d5a1fb7a1c4f068a6d3b74d0c0fbc1acfda",
-  "official": "e599fbcef8b361848e833ec5e3f5de10f450dac7"
+  "official": "781ab2d0be9e1e8847d7b23474688b7868c2fca4"
  }
 }

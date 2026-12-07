@@ -37,6 +37,7 @@
 | 추천 | [데이터베이스는 읽기 전용 계정으로 잇기 (MCP 연결)](entries/db-readonly-connection.md) | 방법 | 클로드가 데이터베이스에 직접 질의(SQL)를 던져 분석하게 하되, 고치거나 지울 수 없는 읽기 전용 계정으로만 연결하는 방법 | 공식 | 조사만 함 |
 | 추천 | [오래 걸리는 학습·실험 맡기기 (뒤에서 돌리고, 기록 파일과 채점 기준 두기)](entries/long-training-runs.md) | 방법 | 몇 시간씩 걸리는 모델 학습을 클로드가 뒤에서 돌리며 로그를 지켜보게 하고, 계획·실험 기록·고칠 수 없는 채점 기준을 파일로 두어 여러 번의 실험을 이어 가는 방법 | 공식 | 조사만 함 |
 | 추천 | [주피터 노트북 기본 지원 (읽기, 셀 고치기, VS Code에서 셀 실행)](entries/notebook-builtin.md) | 방법 | 클로드가 주피터 노트북 파일을 결과 그림까지 읽고 셀 단위로 고치는 기본 기능과, 터미널에서는 셀을 실행하지 못한다는 한계를 알고 쓰는 방법 | 공식 | 조사만 함 |
+| 지켜보기 | [Autofit (Prior Labs의 표 데이터 예측 모델 플러그인)](entries/autofit.md) | 플러그인 | CSV 같은 표 데이터로 고객 이탈, 수요, 가격 같은 값을 맞히는 모델을 클로드가 뒤에서 실험을 여러 번 돌려 만들어 주는 플러그인. Prior Labs의 TabPFN-4 모델을 그 회사 API로 쓴다 | 한 곳 | 조사만 함 |
 | 지켜보기 | [data (Anthropic의 데이터 분석 플러그인)](entries/anthropic-data-plugin.md) | 플러그인 | 데이터 살펴보기, SQL 쓰기, 그림 그리기, 대시보드 만들기, 내보내기 전 검증을 정해진 절차대로 하게 하는 Anthropic의 스킬 묶음. 주로 Cowork(Anthropic의 데스크톱 앱)용으로 만들었고 클로드 코드에서도 쓸 수 있다 | 공식 | 조사만 함 |
 | 지켜보기 | [duckdb-skills](entries/duckdb-skills.md) | 플러그인 | CSV, Parquet, 엑셀 같은 데이터 파일을 클로드가 파이썬 코드를 짜는 대신 DuckDB라는 분석용 데이터베이스 프로그램으로 바로 열어 SQL로 살펴보게 하는 스킬 묶음 | 여러 곳 | 조사만 함 |
 | 지켜보기 | [Hugging Face 스킬 (huggingface-skills)](entries/huggingface-skills.md) | 플러그인 | 공개 AI 모델과 데이터셋이 모여 있는 Hugging Face 사이트에서 모델·데이터셋을 찾고 내려받고, 그곳의 유료 클라우드 GPU로 모델을 학습시키는 일을 클로드가 하게 하는 Hugging Face 공식 스킬 묶음 | 한 곳 | 조사만 함 |

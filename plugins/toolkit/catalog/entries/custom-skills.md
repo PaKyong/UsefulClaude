@@ -12,6 +12,7 @@ sources:
   - https://code.claude.com/docs/en/features-overview.md
   - https://code.claude.com/docs/en/best-practices.md
   - https://code.claude.com/docs/en/commands.md
+  - https://code.claude.com/docs/en/changelog
   - https://claude.com/blog/improving-skill-creator-test-measure-and-refine-agent-skills
   - https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator
   - https://scottspence.com/posts/measuring-claude-code-skill-activation-with-sandboxed-evals
@@ -48,6 +49,7 @@ disable-model-invocation: true
 - `description`: 클로드가 "지금 이 스킬을 꺼낼까"를 고를 때 읽는 글이다. 무엇을 하는지와 언제 쓰는지를 적고, 가장 중요한 쓰임새를 앞에 둔다.
 - `disable-model-invocation: true`: 클로드가 스스로는 못 꺼내고, 내가 `/이름`을 쳐야만 돈다. 배포나 푸시처럼 밖에 영향을 주는 절차에 붙인다. 이렇게 해 두면 설명 글도 실리지 않아서 평소에 자리를 차지하지 않는다.
 - `allowed-tools`: 이 스킬이 도는 동안 묻지 않고 쓸 도구.
+- `background: false`: 스킬을 뒤로 돌리지 않고 대화 안에서 끝까지 돌게 한다. `context: fork`(따로 띄운 일꾼에서 돌리기)를 붙인 스킬은 원래 뒤에서 돌고, 2.1.337 판부터는 데스크톱 앱, 클라우드, Remote Control 세션에서(다른 회사 클라우드로 쓸 때는 빼고) 도는 스킬을 "Run in background"로 뒤로 넘길 수도 있다. 결과를 기다렸다가 이어서 써야 하는 스킬이나, 뒤에서 도는 일꾼에게서 빠지는 도구(예: 사용자에게 묻는 도구)가 필요한 스킬에 붙인다. 공식 문서는 아직 `context: fork`인 경우만 설명하고, 뒤로 넘기기와의 관계는 변경 기록에만 있다.
 
 스킬이 [CLAUDE.md](claude-md-writing.md)보다 가벼운 까닭은 실리는 때가 다르기 때문이다. 세션마다 이름과 설명만 실리고, 본문은 실제로 쓸 때만 실린다.
 
