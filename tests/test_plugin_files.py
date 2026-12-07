@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 SKILLS = ROOT / "plugins" / "toolkit" / "skills"
+RESEARCH_SKILL = ROOT / ".claude" / "skills" / "research" / "SKILL.md"
 
 
 def read_json(path):
@@ -102,6 +103,33 @@ class SkillFilesTest(unittest.TestCase):
         step6 = text.split("## 6.")[1].split("## 7.")[0]
         self.assertIn("확인하지 못했다고 보고하면", step6)
         self.assertIn("확인하는 에이전트가 공식 안내에서 옮겨 준 글로만", step6)
+
+    def test_research_skill_is_user_only_and_allows_only_reads(self):
+        lines = frontmatter(RESEARCH_SKILL)
+        self.assertIn("name: research", lines)
+        self.assertIn("disable-model-invocation: true", lines)
+        script = "python3 plugins/toolkit/scripts/"
+        self.assertEqual(allowed_tools(RESEARCH_SKILL), [
+            f"Bash({script}research.py scan *)",
+            f"Bash({script}research.py changelog *)",
+            f"Bash({script}research.py plugins *)",
+            f"Bash({script}research.py changes *)",
+            f"Bash({script}ask.py find *)",
+        ])
+
+    def test_research_skill_quotes_placeholders(self):
+        # 확인 창 없이 도는 명령에 클로드가 채우는 자리(<…>)는 작은따옴표 안에 둔다. $( ) 같은 것이 풀리지 않게.
+        text = RESEARCH_SKILL.read_text(encoding="utf-8")
+        lines = [l for l in text.splitlines() if l.strip().startswith("python3 plugins/toolkit/scripts/")]
+        self.assertGreater(len(lines), 5)
+        for line in lines:
+            self.assertNotIn("<", re.sub(r"'[^']*'", "", line), line)
+
+    def test_research_skill_guards(self):
+        text = RESEARCH_SKILL.read_text(encoding="utf-8")
+        for needed in ("git branch --no-merged main", "조사만 함", "research.py changes --base main",
+                       "묻지 않는다", "research.py record"):
+            self.assertIn(needed, text)
 
 if __name__ == "__main__":
     unittest.main()
