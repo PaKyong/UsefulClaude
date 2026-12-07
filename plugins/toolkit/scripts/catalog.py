@@ -30,7 +30,7 @@ REQUIRED = (
 )
 TOOL_REQUIRED = ("install", "grants", "scope")
 LIST_KEYS = ("categories", "sources")
-MAX_PER_CATEGORY = 8
+MAX_PER_CATEGORY = 12
 MAX_RECOMMENDED = 3
 BODY_HEADINGS = ("## 무엇인가", "## 왜 이렇게 판단했나")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
