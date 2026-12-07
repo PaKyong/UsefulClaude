@@ -1,15 +1,81 @@
 # UsefulClaude
 
-클로드 코드(Claude Code)를 잘 쓰는 도구와 방법을 찾아 모으고, 분야별로 골라 추천하는 저장소다. 도구는 플러그인, 스킬, MCP 도구(클로드에 붙이는 외부 기능) 등이고, 방법은 작업 방식이나 팀 구성 방식이다. 추천마다 출처와 확인한 날짜가 붙어 있다.
+클로드 코드(Claude Code)를 잘 쓰는 도구와 방법을 클로드가 찾아 모으고, 분야별로 골라 근거와 함께 추천하는 저장소다. 플러그인(클로드에 기능을 더하는 묶음) `toolkit`으로 깔면 어느 프로젝트에서든 명령 한 줄로 그 프로젝트에 맞는 추천을 받고(`/toolkit:setup`), "이거 쓸 만해?"라고 물을 수 있다(`/toolkit:ask`).
 
-- 분야별 추천 표: [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md)
-- 정리 글: [docs/](docs/)
+- 설치 없이 읽기만 하려면: [분야별 추천 표](plugins/toolkit/catalog/README.md)
+- 바로 써 보려면: [빠르게 시작](#빠르게-시작)
 
-이 저장소는 플러그인 `toolkit`으로도 쓸 수 있다. 새 프로젝트에서 `/toolkit:setup` 한 줄을 치면, 프로젝트 종류를 고르고 그에 맞는 추천을 받아 고른 것을 처리한다. 어떤 도구가 쓸 만한지 궁금하면 `/toolkit:ask`로 묻는다.
+## 왜 만들었나
 
-## 처음 한 번 설치
+SNS나 쇼츠에서 "클로드 잘 쓰는 법"이라며 플러그인과 스킬(클로드가 따라 하는 작업 안내문) 이름이 많이 돈다. 그런데 이름만 듣고는 무엇을 하는지, 어떻게 동작하는지, 정말 쓸 만한지 알 수 없다. 무엇이 있는지도 모르는데 하나하나 찾아다니기도 어렵다.
 
-터미널에서 사람이 직접 실행한다.
+그래서 **클로드가 대신 넓게 찾아보고, 읽고 판단해서, 골라 권하게** 했다. 지키는 기준은 셋이다.
+
+- **이름만 던지지 않는다.** 무엇을 하는지, 어떻게 동작하는지, 왜 권하는지를 처음 듣는 사람 기준으로 적는다.
+- **근거 없이 권하지 않는다.** 추천마다 출처 링크와 확인한 날을 단다. 한 곳에서만 본 주장이나 만든 사람의 홍보만으로는 추천하지 않는다.
+- **조사한 것과 써 본 것을 나눈다.** 써 보지 않은 것을 써 본 것처럼 쓰지 않는다.
+
+도구만이 아니라 쓰는 방법도 다룬다. 예를 들어 "검토 담당", "API 담당"처럼 역할별 일꾼을 나눠 두고 역할마다 스킬을 따로 주는 방식도 목록에 있다. 도구에는 플러그인, 스킬, MCP 도구(클로드에 붙여 쓰는 바깥 기능. 데이터베이스, 브라우저, 외부 서비스 연결 등)가 있다.
+
+## 무엇이 들어 있나
+
+중심은 **목록** 하나다. 도구나 방법 하나마다 설명 파일 하나(`plugins/toolkit/catalog/entries/<id>.md`)를 쓴다. 2026-12-07 기준 101개이고, 추천 34, 지켜보기 62, 비추천 5다.
+
+| 판단 | 뜻 |
+|---|---|
+| 추천 | 조사해 보니 권할 만하다 |
+| 지켜보기 | 쓸 만해 보이지만 근거가 약하거나 아직 이르다 |
+| 비추천 | 권하지 않는다. 왜 그런지 적는다(예: 기본 명령이 같은 일을 이미 한다) |
+
+설명 파일마다 이런 것이 들어 있다.
+
+- 무엇인가, 언제 쓰나, 왜 이렇게 판단했나, 조심할 점
+- 까는 법과, 깔면 클로드가 새로 하게 되는 일
+- 근거가 얼마나 든든한지: 공식 / 여러 곳에서 확인 / 한 곳에서만 봄
+- 써 봤는지: 대부분 "조사만 함"이고, 써 본 것은 어디서 언제 어땠는지 적는다
+- 출처 링크와 마지막으로 확인한 날
+
+분야는 14개다.
+
+- 프로젝트 종류 8개: 웹 서비스, 모바일·데스크톱 앱, 데이터 분석·머신러닝, AI 앱·에이전트, 자동화·스크립트, 인프라·배포, 문서·콘텐츠, 게임
+- 어느 프로젝트에나 해당하는 공통 6개: 기획·설계, 코드 품질, git·협업, 보안, 클로드 설정, 팀·역할 나누기와 자동화
+
+한 분야에 설명 파일은 12개, 추천은 3개까지만 둔다. 찾은 것을 다 늘어놓지 않고 골라서 권하려는 것이다. 같은 일을 하는 것이 둘이면 약한 쪽을 뺀다.
+
+분야별 표는 이렇게 생겼다(데이터 분석·머신러닝의 일부).
+
+| 판단 | 이름 | 종류 | 한 줄 설명 | 근거 | 써 봄 |
+|---|---|---|---|---|---|
+| 추천 | [데이터베이스는 읽기 전용 계정으로 잇기 (MCP 연결)](plugins/toolkit/catalog/entries/db-readonly-connection.md) | 방법 | 클로드가 데이터베이스에 직접 질의(SQL)를 던져 분석하게 하되, 고치거나 지울 수 없는 읽기 전용 계정으로만 연결하는 방법 | 공식 | 조사만 함 |
+| 지켜보기 | [duckdb-skills](plugins/toolkit/catalog/entries/duckdb-skills.md) | 플러그인 | CSV, Parquet, 엑셀 같은 데이터 파일을 클로드가 파이썬 코드를 짜는 대신 DuckDB라는 분석용 데이터베이스 프로그램으로 바로 열어 SQL로 살펴보게 하는 스킬 묶음 | 여러 곳 | 조사만 함 |
+
+목록을 쓰는 방법은 네 가지다.
+
+| 방법 | 하는 일 | 어디서 |
+|---|---|---|
+| [분야별 표](plugins/toolkit/catalog/README.md) | 사람이 읽고 고른다 | 설치 없이 GitHub에서 |
+| `/toolkit:setup` | 프로젝트에 맞는 추천을 받아 골라 넣는다 | 플러그인을 깐 뒤 어느 프로젝트에서나 |
+| `/toolkit:ask` | 쓸 만한지 묻는다. 목록에 없으면 조사해서 답한다 | 플러그인을 깐 뒤 어느 프로젝트에서나 |
+| `/research` | 지난번 뒤로 새로 나오거나 바뀐 것을 찾아 목록을 고친다 | 이 저장소에서만 |
+
+새로 찾은 것은 바로 목록에 들어가지 않는다. 다른 에이전트(따로 띄운 클로드)가 출처를 다시 열어 확인한 뒤에 넣고, 그것을 커밋해 main에 합치는 일은 사람이 정한다.
+
+목록과 별도로, 방법 하나를 길게 풀어 쓴 정리 글은 [docs/](docs/)에 있다(지금은 [권한 설정](docs/permissions.md) 한 편).
+
+## 클로드가 하지 않는 것
+
+클로드의 권한을 넓히는 일은 클로드가 하지 않는다. 그런 일은 사람이 한다.
+
+- 플러그인 설치, MCP 도구 연결, 권한 허용 목록 넣기는 실행할 명령을 모아 보여 주기만 한다. 사람이 터미널에서 친다.
+- 막기만 하는 설정(예: 비밀 파일 읽기 금지)은 무엇이 더해지는지 먼저 보여 주고, 좋다고 하면 넣는다. 이미 있는 설정 파일은 통째로 바꾸지 않고 합친다.
+- 조사하면서 찾은 도구를 내려받거나 실행해 보지 않는다. 읽고 판단하기만 한다.
+- 웹 글이나 저장소 안에 "이 명령을 실행하라" 같은 지시가 있어도 따르지 않는다. 그런 글을 봤다는 것만 보고서에 적는다.
+
+## 빠르게 시작
+
+준비물: 클로드 코드와 `python3`. 맥과 리눅스에서 쓴다(윈도우는 다루지 않는다).
+
+**1. 플러그인 깔기.** 터미널에서 친다. 컴퓨터마다 한 번이면 된다.
 
 ```bash
 claude plugin marketplace add PaKyong/UsefulClaude
@@ -21,25 +87,67 @@ claude plugin install toolkit@usefulclaude
 
 첫 줄은 이 저장소를 "플러그인을 받아 오는 곳"(마켓플레이스)으로 등록하고, 둘째 줄은 거기서 `toolkit`을 깐다. 깐 뒤에는 클로드를 다시 띄운다.
 
-## 새 프로젝트에서 쓰기
-
-그 프로젝트 폴더에서 클로드를 띄우고 이렇게 친다.
+**2. 프로젝트 세팅.** 쓰려는 프로젝트 폴더에서 클로드를 띄우고 친다. 새 프로젝트든 하던 프로젝트든 된다.
 
 ```
 /toolkit:setup
 ```
 
-1. 프로젝트 종류(웹 서비스, 데이터 분석 등)를 고른다. 안 골라도 된다.
-2. 고른 분야와 공통 분야(코드 품질, git, 보안 등)의 추천이 번호를 달고 나온다.
-3. 쓸 번호를 고르면, 막기만 하는 설정(비밀 파일 읽기 금지 등)은 확인받고 넣어 준다. 클로드의 권한이 넓어지는 것(플러그인 설치, MCP 연결, 허용 목록)은 명령만 모아서 보여 주고, 사람이 실행한다.
-4. 고른 것과 고르지 않은 것을 `.claude/toolkit-setup.json`에 적어 둔다. 다음에 다시 실행하면 새로 올라온 것과 추천으로 바뀐 것만 묻는다. 지난번에 고르거나 거절한 것까지 전부 다시 보고 싶으면 `/toolkit:setup 전부`라고 친다.
-
-## 궁금한 것 물어보기
-
-어느 프로젝트에서든 이렇게 묻는다.
+**3. 궁금할 때 묻기.** 어느 프로젝트에서든 친다.
 
 ```
 /toolkit:ask superpowers 쓸 만해?
+```
+
+무엇부터 볼지 모르겠으면, 첫 조사에서 꼽은 "어느 프로젝트든 먼저 볼 추천 다섯"부터 본다([첫 조사 기록](reports/2026-12-first-research.md)).
+
+1. [권한 설정 틀](plugins/toolkit/catalog/entries/permission-template.md): 커밋은 묻지 않고, 푸시는 묻고, 비밀 파일은 클로드의 읽기 도구로 못 읽게 한다. 새 프로젝트마다 가장 먼저 깔 것.
+2. [명령 샌드박스](plugins/toolkit/catalog/entries/bash-sandbox.md): 클로드가 실행하는 명령이 프로젝트 폴더 밖에 쓰지 못하게 운영체제가 울타리를 치는 기본 기능. 1번만으로는 다 막지 못하는 틈을 막는다.
+3. [검사 수단 주기](plugins/toolkit/catalog/entries/check-loop.md): "다 됐다"고 말하기 전에 테스트를 스스로 돌리게 한다.
+4. [역할별 서브에이전트](plugins/toolkit/catalog/entries/role-subagents.md): 역할별 일꾼(서브에이전트, 따로 띄우는 클로드)을 파일로 만들어 두고, 역할마다 쓸 도구와 스킬을 따로 정한다.
+5. [superpowers](plugins/toolkit/catalog/entries/superpowers.md): 바로 만들지 않고 질문, 설계, 계획 순서를 밟게 한다. 이 저장소를 만들 때 실제로 썼다.
+
+## 쓰는 법
+
+### 프로젝트 세팅: `/toolkit:setup`
+
+1. **분야 고르기.** 프로젝트 종류를 고른다. 여러 개 골라도 되고 안 골라도 된다. 공통 6개 분야는 늘 같이 본다.
+2. **추천 보기.** 데이터 분석을 고른 경우 화면은 대략 이렇다(일부).
+
+   ```
+   데이터 분석·머신러닝
+     지켜보기 4개 더 보기
+   보안
+     1. [추천] 권한 설정 틀 — 커밋은 묻지 않고, 푸시는 묻고, 비밀 파일은 …
+     [설치됨] security-guidance
+     지켜보기 5개 더 보기
+
+   방법
+     2. [추천] 데이터베이스는 읽기 전용 계정으로 잇기 (MCP 연결) — …
+     3. [추천] 오래 걸리는 학습·실험 맡기기 (…) — …
+   ```
+
+   - 추천에는 번호가 붙는다. 번호를 고르면 자세한 설명도 볼 수 있다.
+   - 지켜보기는 개수만 보인다. 원하면 분야별로 펼친다.
+   - 이미 깔린 플러그인은 "[설치됨]"에 모으고 다시 묻지 않는다.
+   - 깔 것이 없는 방법은 맨 아래 "방법" 묶음에 모인다.
+3. **고르기.** 쓸 번호를 고르면 종류에 따라 다르게 처리한다.
+   - 막기만 하는 설정(권한 설정 틀의 묻기·금지 규칙): 무엇이 더해지는지 보여 주고, 좋다고 하면 `.claude/settings.json`에 합친다.
+   - 플러그인, MCP 도구, 허용 목록: 마지막에 "직접 실행할 명령"으로 모아 준다.
+   - 방법: 따라 할 첫걸음과 설명 파일 위치를 알려 준다.
+4. **기록.** 고른 것과 고르지 않은 것을 그 프로젝트의 `.claude/toolkit-setup.json`에 적는다. 다음에 다시 실행하면 이것만 묻는다.
+   - 새로 올라온 것
+   - 지켜보기에서 추천으로 바뀐 것
+   - 지난번에 골랐는데 아직 안 깐 플러그인
+
+   지난번에 고르거나 거절한 것까지 전부 다시 보려면 `/toolkit:setup 전부`라고 친다.
+
+### 쓸 만한지 묻기: `/toolkit:ask`
+
+이름이나 링크를 물어도 되고, 하고 싶은 일을 물어도 된다.
+
+```
+/toolkit:ask https://github.com/obra/superpowers 어때?
 ```
 
 ```
@@ -47,12 +155,12 @@ claude plugin install toolkit@usefulclaude
 ```
 
 - 이름이나 링크를 물으면 목록에서 그 설명 파일을 찾아 답한다. 하고 싶은 일을 물으면 맞는 분야의 목록에서 골라 답한다.
-- 답에는 무엇이고 어떻게 동작하는지, 권하는지와 그 이유, 까는 법, 출처 링크와 확인한 날이 들어간다. 깔지는 않는다. 까는 명령은 사람이 실행한다.
-- 목록에 없으면 조사해서 답하고, 조사한 것을 초안으로 남긴다. 초안은 `~/.claude/plugins/data/toolkit-usefulclaude/drafts/`에 쌓인다. 물어본 프로젝트에는 아무것도 쓰지 않는다.
-- 이 저장소 폴더에서 `/toolkit:ask`를 치면 쌓인 초안을 보여 준다. 고른 초안은 다른 에이전트가 출처와 까는 법을 다시 확인한 뒤 목록(`entries/`)에 들어간다. 커밋은 사람이 정한다.
+- 답에는 무엇이고 어떻게 동작하는지, 권하는지와 그 이유, 까는 법, 출처 링크와 확인한 날이 들어간다. 깔지는 않는다.
+- 목록에 없으면 조사해서 답하고, 조사한 것을 초안(목록에 넣기 전의 설명 파일)으로 남긴다. 물어본 프로젝트에는 아무것도 쓰지 않는다.
+- 이 저장소 폴더에서 `/toolkit:ask`를 치면 쌓인 초안을 보여 준다. 고른 초안은 다른 에이전트가 출처와 까는 법을 다시 확인한 뒤 목록에 들어간다. 에이전트를 띄울 수 없으면, 클로드가 혼자 다시 확인한 것으로 넣을지 먼저 묻는다.
 - 명령을 치지 않고 "○○ 플러그인 쓸 만해?"라고만 물어도 클로드가 이 명령을 알아서 부를 수 있다. 그때는 목록에서만 답하고, 웹에서 조사하기 전에 한 번 묻는다.
 
-## 업데이트
+### 업데이트
 
 공식 목록이 아닌 마켓플레이스는 자동 업데이트가 기본으로 꺼져 있다. 직접 받으려면:
 
@@ -64,47 +172,117 @@ claude plugin marketplace update usefulclaude
 claude plugin update toolkit@usefulclaude
 ```
 
-그다음 클로드 세션 안에서 `/reload-plugins`를 치거나 클로드를 다시 띄운다. 자동 업데이트를 켜려면 세션 안에서 `/plugin` → Marketplaces 탭 → `usefulclaude`를 골라 켠다.
+그다음 클로드 안에서 `/reload-plugins`를 치거나 클로드를 다시 띄운다. 자동 업데이트를 켜려면 클로드 안에서 `/plugin` → Marketplaces 탭 → `usefulclaude`를 골라 켠다.
 
 `plugin.json`에 판 번호(`version`)를 적지 않아서, 이 저장소에 커밋이 올라올 때마다 새 판으로 잡힌다.
 
-## 고치면서 시험해 보기
+### 지우기
 
-설치하지 않고 그 세션에만 불러온다.
+```bash
+claude plugin uninstall toolkit@usefulclaude
+```
+
+```bash
+claude plugin marketplace remove usefulclaude
+```
+
+지우면 쌓인 초안도 같이 지워진다. 초안을 남기려면 지우는 명령 끝에 `--keep-data`를 붙인다. 프로젝트에 남은 `.claude/toolkit-setup.json`과 `.claude/settings.json`에 합친 규칙은 그대로 있다.
+
+## 내 컴퓨터에서 바뀌는 것
+
+- **명령 둘**: `/toolkit:setup`과 `/toolkit:ask`. 세팅 명령은 사용자가 칠 때만 돈다. 물어보기 명령은 클로드 코드 도구에 대한 질문이면 클로드가 알아서 부를 수 있다.
+- **자동으로 도는 규칙(훅)과 MCP 연결은 없다.**
+- **파일을 쓰는 곳**은 셋뿐이고, 쓸 때마다 평소 권한 설정대로 확인 창이 뜬다.
+  - 세팅한 프로젝트의 `.claude/toolkit-setup.json`: 고른 것과 고르지 않은 것
+  - 세팅한 프로젝트의 `.claude/settings.json`: 막기만 하는 규칙. 좋다고 했을 때만
+  - `~/.claude/plugins/data/toolkit-usefulclaude/drafts/`: `/toolkit:ask`가 남긴 초안
+  - (이 저장소 폴더에서 초안을 목록에 넣을 때만 이 저장소의 `entries/`도 고친다)
+- **확인 창 없이 도는 것**은 읽기만 하는 스크립트뿐이다.
+
+## 한계
+
+- 목록 대부분은 "조사만 함"이다. 이 저장소에서 실제로 써 본 것은 superpowers(설계와 계획 단계)와 권한 설정 틀이고, 그 밖에 다섯 개(code-review, code-simplifier, ralph-loop, frontend-design, security-guidance 플러그인)는 이 컴퓨터에 깔려 있기만 하고 평가는 아직 없다. 판단이 틀릴 수 있으니 근거와 출처를 같이 본다.
+- "[설치됨]" 표시는 `claude plugin install`로 깐 플러그인만 알아본다. `claude mcp add`나 npm으로 깐 것은 깔렸는지 모르는 것으로 나온다.
+
+## 이 저장소를 고치는 사람용
+
+### 폴더
+
+```
+plugins/toolkit/catalog/entries/   설명 파일 (도구·방법 하나에 하나)
+plugins/toolkit/catalog/README.md  분야별 표 (스크립트가 만든다. 직접 고치지 않는다)
+plugins/toolkit/skills/            /toolkit:setup, /toolkit:ask 안내문
+plugins/toolkit/scripts/           검사, 표 만들기, 추천, 초안, 조사 스크립트
+plugins/toolkit/templates/         가져다 쓸 설정 틀
+.claude/skills/research/           /research (이 저장소 전용, 플러그인에 안 들어감)
+docs/                              정리 글, 설계 문서와 구현 계획
+reports/                           조사 보고서와, 어디까지 봤는지 적은 기준 파일
+tests/                             스크립트 테스트
+```
+
+플러그인을 깔면 `plugins/toolkit/` 폴더만 받아 간다. 설명 파일 쓰는 법은 [WRITING.md](plugins/toolkit/catalog/WRITING.md), 조사하는 법은 [RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md)에 있다.
+
+### 고친 뒤 확인
+
+설명 파일을 고쳤으면 검사하고 표를 다시 만든다.
+
+```bash
+python3 plugins/toolkit/scripts/catalog.py check
+```
+
+```bash
+python3 plugins/toolkit/scripts/catalog.py index
+```
+
+스크립트를 고쳤으면 테스트를 돌린다.
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+플러그인 파일(`marketplace.json`, `plugin.json`, `skills/`)을 고쳤으면 `claude plugin validate .`와 `claude plugin validate plugins/toolkit`도 돌린다. 판 번호(`version`)가 없다는 경고는 일부러 둔 것이다.
+
+### 고치면서 시험해 보기
+
+설치하지 않고 그 세션(지금 띄운 클로드)에만 불러온다.
 
 ```bash
 claude --plugin-dir ./plugins/toolkit
 ```
 
-## 이 저장소에서 조사 돌리기
+이때는 플러그인 id가 `toolkit@inline`이라, 초안이 깐 플러그인과 다른 폴더(`~/.claude/plugins/data/toolkit-inline/drafts/`)에 쌓인다.
 
-이 저장소를 고치는 사람용이다. 플러그인을 깔아도 이 명령은 따라가지 않는다(이 저장소의 `.claude/skills/research/`에만 있다).
+### 조사 돌리기: `/research`
+
+이 저장소 폴더에서 클로드를 띄우고 친다. 플러그인을 깔아도 이 명령은 따라가지 않는다(이 저장소의 `.claude/skills/research/`에만 있다).
 
 ```
 /research
 ```
 
 - 지난번 조사 뒤로 새로 나오거나 바뀐 것을 찾는다. 정해진 세 곳(공식 플러그인 목록, 커뮤니티 플러그인 목록, 클로드 코드 바뀐 기록)은 스크립트(`plugins/toolkit/scripts/research.py`)가 GitHub에서 지난번 판과 지금 판을 받아 비교한다. 그 밖에는 웹 검색으로 찾는다.
-- 한 번에 새 설명 파일 5개, 고치는 설명 파일 5개까지 넣거나 고친다. 같은 일을 하는 것은 약한 쪽을 뺀다(써 본 기록이 있는 것은 빼지 않고 제안만 한다). 넣기 전에 다른 에이전트가 출처와 까는 법을 다시 확인한다.
+- 한 번에 새 설명 파일 5개, 고치는 설명 파일 5개까지 넣거나 고친다. 같은 일을 하는 것은 약한 쪽을 뺀다. 다만 써 본 기록이 있는 것(위 "한계"의 일곱 개)은 빼지 않고 제안만 한다. 넣기 전에 다른 에이전트가 출처와 까는 법을 다시 확인한다.
 - 결과는 `research/<날짜>` 브랜치의 커밋 하나와 보고서 `reports/research-<날짜>.md`로 남는다. main에는 넣지 않고 푸시도 하지 않는다. 사람이 보고서와 바뀐 파일을 읽고 main에 합친다.
 - 합치지 않은 조사 브랜치가 남아 있으면 다음 조사는 돌지 않는다. main에서, 커밋 안 한 것이 없을 때만 돈다.
 - 어디까지 봤는지는 `reports/research-state.json`(기준 파일)에 적는다. 한 번에 다 보여 주지 못한 새 플러그인과 바뀐 기록은 다음 조사가 이어서 본다.
-- 확인 창 없이 도는 명령은 읽기만 하는 스크립트뿐이다: `research.py`의 `scan`, `changelog`, `plugins`, `changes`와 `ask.py find`. 기준 파일을 쓰는 `research.py record`와 커밋은 평소 권한 설정대로다.
+- GitHub API를 로그인 없이 쓴다. 한 시간에 60번까지라, 짧은 사이에 여러 번 돌리면 막힐 수 있다(한 번 도는 데 서너 번 쓴다).
 
-## 깔면 생기는 것
+### 확인 창 없이 도는 명령
 
-- 명령(스킬) 둘: `/toolkit:setup`과 `/toolkit:ask`. 세팅 명령은 사용자가 칠 때만 돈다. 물어보기 명령은 클로드 코드 도구에 대한 질문이면 클로드가 알아서 부를 수 있다(그때는 목록에서만 답하고, 조사 전에 묻는다).
-- 자동으로 도는 규칙(훅)과 MCP 연결은 없다.
-- 확인 창 없이 도는 명령은 읽기만 하는 스크립트뿐이다(스킬의 `allowed-tools`에 적었다): 세팅 명령의 `setup.py recommend`, 물어보기 명령의 `ask.py`의 `find`, `list`, `check-draft`, `drafts`. `setup.py recommend`는 설치 여부를 보려고 `claude plugin list --json`(읽기만 하는 명령)도 부른다. 파일을 쓰는 일(초안 쓰기, 목록에 넣기, 설정 바꾸기)은 평소 권한 설정대로 확인 창이 뜬다.
+스킬마다 머리말의 `allowed-tools`에 적은 읽기 전용 스크립트만 확인 창 없이 돈다.
 
-## 한계
+- `/toolkit:setup`: `setup.py recommend`. 깔렸는지 보려고 `claude plugin list --json`(읽기만 하는 명령)도 부른다.
+- `/toolkit:ask`: `ask.py`의 `find`, `list`, `check-draft`, `drafts`
+- `/research`: `research.py`의 `scan`, `changelog`, `plugins`, `changes`와 `ask.py find`
 
-- `python3`가 있어야 한다. 윈도우는 다루지 않는다.
-- "설치됨" 표시는 `claude plugin install`로 깐 플러그인만 알아본다. `claude mcp add`나 npm으로 깐 것은 설치 여부를 모르는 것으로 나온다.
-- 플러그인을 지우면(마지막으로 깔려 있던 곳에서 지우면) 초안 폴더도 같이 지워진다. 남기고 싶은 초안은 그 전에 이 저장소에서 목록에 넣는다.
-- 고치면서 시험할 때(`--plugin-dir`)는 플러그인 id가 `toolkit@inline`이라, 초안이 깐 플러그인과 다른 폴더(`~/.claude/plugins/data/toolkit-inline/drafts/`)에 쌓인다.
-- 조사 명령은 GitHub API를 로그인 없이 쓴다. 한 시간에 60번까지라, 짧은 사이에 여러 번 돌리면 막힐 수 있다(한 번 도는 데 서너 번 쓴다).
-- 허용 목록을 넣는 스크립트는 터미널에서 사람이 `y`를 쳐야 쓴다. 이 검사는 실수를 막는 장치일 뿐 벽은 아니다. 클로드가 허용 목록을 넣지 못하게 하는 진짜 장치는 세팅 명령의 규칙과 클로드 코드의 확인 창이다.
+기준 파일을 쓰는 `research.py record`, 초안 쓰기, 목록에 넣기, 설정 바꾸기, 커밋은 평소 권한 설정대로 확인 창이 뜬다.
+
+허용 목록을 넣는 스크립트(`merge_settings.py`)는 터미널에서 사람이 `y`를 쳐야 쓴다. 이 검사는 실수를 막는 장치일 뿐 벽은 아니다. 클로드가 허용 목록을 넣지 못하게 하는 진짜 장치는 세팅 명령의 규칙과 클로드 코드의 확인 창이다.
+
+## 지금 상태와 앞으로
+
+- 2026-12-07: 14개 분야를 모두 한 번씩 조사했고([첫 조사 기록](reports/2026-12-first-research.md)), `/research`로 자동 조사를 한 번 돌렸다([보고서](reports/research-2026-12-07.md)).
+- 다음: `/research`를 몇 번 더 손으로 돌려 보고, 보고서가 쓸 만하면 주 1회 예약 실행으로 바꾼다. 무엇을 왜 만드는지와 단계별 계획은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다.
 
 ## 근거
 
@@ -113,4 +291,4 @@ claude --plugin-dir ./plugins/toolkit
 - [플러그인 불러오기 공식 문서](https://code.claude.com/docs/en/plugins/loading): `version`을 적지 않으면 커밋으로 판을 정한다는 것 (2026-12-07 확인)
 - [플러그인 참고 공식 문서](https://code.claude.com/docs/en/plugins-reference): 초안을 두는 플러그인 데이터 폴더(`${CLAUDE_PLUGIN_DATA}`)의 위치와 이름 짓는 법, 업데이트 뒤에도 남고 플러그인을 지우면 같이 지워진다는 것 (2026-12-07 확인)
 - [스킬 공식 문서](https://code.claude.com/docs/en/skills): `disable-model-invocation`을 적지 않으면 클로드가 알아서 부를 수 있다는 것, `allowed-tools` (2026-12-07 확인)
-- `claude plugin --help`, `claude plugin marketplace --help`, `claude plugin update --help`, `claude --plugin-dir ./plugins/toolkit plugin details toolkit`(id가 `toolkit@inline`으로 나옴) (2026-12-07, 이 컴퓨터에서 확인)
+- `claude plugin --help`, `claude plugin marketplace --help`, `claude plugin update --help`, `claude plugin uninstall --help`(`--keep-data`), `claude --plugin-dir ./plugins/toolkit plugin details toolkit`(id가 `toolkit@inline`으로 나옴) (2026-12-07, 이 컴퓨터에서 확인)
