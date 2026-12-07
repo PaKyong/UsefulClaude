@@ -142,6 +142,39 @@ claude plugin install toolkit@usefulclaude
 
    지난번에 고르거나 거절한 것까지 전부 다시 보려면 `/toolkit:setup 전부`라고 친다.
 
+### 깐 것은 어디까지 적용되나
+
+세팅한 세션에만 적용되는 것이 아니다. 설정 파일에 적히므로 세션을 닫아도 남고, 그 범위에서 새로 여는 세션은 모두 따른다. 범위는 무엇을 어떻게 깔았느냐로 정해진다.
+
+**`/toolkit:setup`이 직접 쓰는 것**은 모두 세팅한 프로젝트 폴더 안에 있다.
+
+- 막기만 하는 규칙: `<프로젝트>/.claude/settings.json`. 커밋하면 저장소를 받은 다른 사람에게도 적용된다.
+- 지난 선택 기록: `<프로젝트>/.claude/toolkit-setup.json`. 다음 세팅 때 무엇을 물을지만 정하고, 클로드가 일하는 방식은 바꾸지 않는다.
+
+**사람이 치는 플러그인 설치 명령**은 `--scope`에 따라 범위가 다르다.
+
+| 범위 | 적히는 곳 | 적용되는 곳 |
+|---|---|---|
+| `user` (안 적으면 이것) | `~/.claude/settings.json` | 나, 이 컴퓨터의 모든 프로젝트 |
+| `project` | `<프로젝트>/.claude/settings.json` | 그 저장소에서 일하는 모든 사람. 커밋해서 나눈다 |
+| `local` | `<프로젝트>/.claude/settings.local.json` | 나, 그 저장소에서만. 커밋하지 않는다 |
+
+설명 파일마다 권하는 범위(`scope`)가 적혀 있고, 세팅 명령은 `project`인 것의 설치 명령에 `--scope project`를 붙여 보여 준다. 그래서 그 명령은 해당 프로젝트 폴더에서 쳐야 한다.
+
+```bash
+cd "/home/me/work/my-app"
+claude plugin install foo@bar --scope project
+```
+
+이렇게 깔면 foo는 `my-app`에서 연 세션에서만 켜지고 다른 프로젝트에서는 안 보인다.
+
+조심할 점:
+
+- **이미 열려 있던 세션**에는 바로 들어가지 않는다. 그 세션에서 `/reload-plugins`를 치거나 클로드를 다시 띄운다. 새로 여는 세션은 처음부터 적용된다.
+- **`project` 범위는 켜기만 나눈다.** 커밋된 설정으로 팀원 쪽에서도 플러그인이 켜지지만 내려받아지지는 않는다. 팀원도 자기 컴퓨터에서 같은 설치 명령을 한 번 쳐야 한다.
+- **프로젝트 설정은 클로드를 띄운 폴더에서 읽는다.** 저장소 맨 위에 커밋한 `.claude/settings.json`을 쓰려면 그 폴더에서 띄운다. `local` 파일은 하위 폴더에서 띄워도 저장소 맨 위의 것을 쓰고, git worktree(같은 저장소를 다른 폴더에 하나 더 꺼낸 것)에서는 원래 폴더 맨 위의 것을 쓴다.
+- **MCP 도구**는 범위의 기본값이 다르다. `claude mcp add`는 안 적으면 `local`(나, 그 프로젝트에서만)이고 `~/.claude.json`에 적힌다. `project`로 깔면 프로젝트 맨 위 `.mcp.json`에 적힌다. 세팅 명령은 설명 파일의 설치 글을 그대로 옮기므로 글에 적힌 범위를 따른다.
+
 ### 쓸 만한지 묻기: `/toolkit:ask`
 
 이름이나 링크를 물어도 되고, 하고 싶은 일을 물어도 된다.
@@ -286,7 +319,10 @@ claude --plugin-dir ./plugins/toolkit
 
 ## 근거
 
-- [플러그인 찾기와 설치 공식 문서](https://code.claude.com/docs/en/discover-plugins): 자동 업데이트 기본값과 켜는 곳, `/reload-plugins` (2026-12-07 확인)
+- [플러그인 찾기와 설치 공식 문서](https://code.claude.com/docs/en/discover-plugins): 자동 업데이트 기본값과 켜는 곳, `/reload-plugins` (2026-12-07 확인). 설치 범위 셋이 적히는 곳과 적용되는 곳, `project` 범위는 팀원도 한 번 깔아야 한다는 것 (2026-12-08 확인)
+- [설정 공식 문서](https://code.claude.com/docs/en/settings): 프로젝트 설정을 클로드를 띄운 폴더에서 읽는다는 것, `local` 파일을 하위 폴더와 worktree에서 어디서 읽는지 (2026-12-08 확인)
+- [MCP 공식 문서](https://code.claude.com/docs/en/mcp): MCP 범위 셋과 적히는 곳 (2026-12-08 확인)
+- `claude plugin install --help`(`--scope` 기본값 `user`), `claude mcp add --help`(`--scope` 기본값 `local`) (2026-12-08, 이 컴퓨터에서 확인)
 - [마켓플레이스 공식 문서](https://code.claude.com/docs/en/plugin-marketplaces) (2026-12-07 확인)
 - [플러그인 불러오기 공식 문서](https://code.claude.com/docs/en/plugins/loading): `version`을 적지 않으면 커밋으로 판을 정한다는 것 (2026-12-07 확인)
 - [플러그인 참고 공식 문서](https://code.claude.com/docs/en/plugins-reference): 초안을 두는 플러그인 데이터 폴더(`${CLAUDE_PLUGIN_DATA}`)의 위치와 이름 짓는 법, 업데이트 뒤에도 남고 플러그인을 지우면 같이 지워진다는 것 (2026-12-07 확인)
