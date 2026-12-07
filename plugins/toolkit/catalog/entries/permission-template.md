@@ -6,15 +6,15 @@ categories: [claude-config, security]
 verdict: recommended
 evidence: official
 tried: 이 저장소에 적용 (2026-12-04). 확인 창이 실제로 줄어드는지는 아직 못 봄
-summary: 커밋은 묻지 않고, 푸시는 항상 묻고, 비밀 파일은 못 읽게 하는 프로젝트 권한 설정
+summary: 커밋은 묻지 않고, 푸시는 묻고, 비밀 파일은 클로드의 읽기 도구로 못 읽게 하는 프로젝트 권한 설정. 완전한 벽은 아니다
 install: templates/project/.claude/settings.json 을 프로젝트의 .claude/settings.json 으로 복사 (이미 설정이 있으면 덮어쓰지 말고 합친다)
-grants: git add, git commit, 새 브랜치 만들기를 확인 창 없이 실행한다. 푸시는 항상 묻는다. .env와 secrets/ 는 클로드의 파일 읽기 도구와 cat 같은 흔한 명령으로는 읽지 못한다(grep -r 이나 스크립트로는 읽힐 수 있다)
+grants: git add, git commit, 새 브랜치 만들기를 확인 창 없이 실행한다. 보통 쓰는 꼴의 푸시는 묻는다(`git -C . push` 같은 꼴은 못 잡는다). 어느 폴더에 있든 .env, .env.*, secrets/ 는 클로드의 파일 읽기 도구와 cat 같은 흔한 명령으로는 읽지 못한다(grep -r 이나 스크립트로는 읽힐 수 있다)
 scope: project
 sources:
   - https://code.claude.com/docs/en/permissions
   - https://code.claude.com/docs/en/settings
   - https://code.claude.com/docs/en/permission-modes
-checked: 2026-12-04
+checked: 2026-12-07
 ---
 
 ## 무엇인가
@@ -22,8 +22,8 @@ checked: 2026-12-04
 클로드가 명령을 실행하기 전에 "해도 될까요?" 하고 묻는 확인 창을 프로젝트에 맞게 조절하는 설정 파일이다. 목록 세 개로 되어 있다.
 
 - 묻지 않고 실행: `git add`, `git commit`, 새 브랜치 만들기. 내 컴퓨터 안에서만 바뀌고 되돌리기 쉽다.
-- 항상 묻기: `git push`. 저장소 밖으로 나간다.
-- 읽기 금지: `.env`, `.env.local`, `secrets/`. 비밀번호나 키가 들어 있는 파일이다. 다만 완전히 막히는 것은 아니다(아래 "조심할 점").
+- 묻기: `git push`. 저장소 밖으로 나간다. 보통 쓰는 꼴만 잡는다(아래 "조심할 점").
+- 읽기 금지: 어느 폴더에 있든 `.env`, `.env.*`, `secrets/`. 비밀번호나 키가 들어 있는 파일이다. 다만 완전히 막히는 것은 아니다(아래 "조심할 점").
 
 자세한 설명과 규칙은 [docs/permissions.md](../../../../docs/permissions.md)에 있다.
 
@@ -40,6 +40,8 @@ checked: 2026-12-04
 ## 조심할 점
 
 - **읽기 금지 규칙에는 빈틈이 있다.** 공식 문서에 따르면 이 규칙은 클로드의 파일 읽기 도구와, `cat`·`head`·`tail`·`sed`처럼 클로드가 알아보는 명령에 적용된다. 하지만 그 폴더에서 `grep -r`을 돌리거나 파일을 직접 여는 스크립트를 실행하면 여전히 읽힐 수 있다. 운영체제 수준에서 막으려면 [샌드박스](bash-sandbox.md)를 같이 켠다.
+- **푸시 묻기도 빈틈이 있다.** 공식 문서에 따르면 `Bash(git push *)`는 `git -C . push origin main`이나 `git -c ... push` 꼴은 잡지 못하고, 이런 명령 규칙은 "보안 경계가 아니다". 꼭 막아야 하면 GitHub의 브랜치 보호를 같이 쓴다.
+- `.env.*` 규칙은 `.env.example`도 막는다. 예시 파일을 읽혀야 하면 그 줄을 좁힌다.
 - 허용 목록은 클로드의 권한을 넓히는 것이라 사람이 직접 복사해서 넣는다.
 - 이미 `.claude/settings.json`이 있는 프로젝트에 그대로 복사하면 기존 설정이 지워진다. 필요한 줄만 합친다.
 - 자동 모드(클로드가 스스로 판단해 진행하는 방식)에서는 원래 확인 창이 거의 안 떠서, 이 설정의 효과가 잘 드러나지 않는다.

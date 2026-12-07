@@ -31,7 +31,7 @@
 
 ### 어느 프로젝트든 먼저 볼 추천 다섯
 
-1. [권한 설정 틀](../plugins/toolkit/catalog/entries/permission-template.md): 커밋은 묻지 않고 푸시는 늘 묻고 비밀 파일은 못 읽게 한다. 새 프로젝트마다 가장 먼저 깔 것.
+1. [권한 설정 틀](../plugins/toolkit/catalog/entries/permission-template.md): 커밋은 묻지 않고 푸시는 묻고 비밀 파일은 클로드의 읽기 도구로 못 읽게 한다. 완전한 벽은 아니라서 2번과 같이 쓴다. 새 프로젝트마다 가장 먼저 깔 것.
 2. [sandbox(명령 울타리)](../plugins/toolkit/catalog/entries/bash-sandbox.md): 권한 설정만으로는 비밀 파일 읽기를 다 막지 못한다. 운영체제 수준에서 그 틈을 막는 기본 기능이다.
 3. [스스로 확인하게 하기](../plugins/toolkit/catalog/entries/check-loop.md): "다 됐다"고 말하기 전에 테스트를 돌리게 하는 방법. 공식 권장 사항 문서가 내세우는 세 줄기 가운데 하나다.
 4. [역할별 서브에이전트](../plugins/toolkit/catalog/entries/role-subagents.md): "팀마다 스킬 따로"를 깔 것 없이 기본 기능으로 한다.

@@ -177,6 +177,16 @@ class ValidateEntryTest(unittest.TestCase):
         errs = validate_entry(good(kind="app", verdict="good", evidence="lots"), IDS)
         self.assertEqual(len(errs), 3)
 
+    def test_list_in_choice_key_is_error_not_crash(self):
+        errs = validate_entry(good(kind=["method"]), IDS)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("kind", errs[0])
+
+    def test_list_in_text_key_is_error(self):
+        errs = validate_entry(good(name=["베타", "superpowers"]), IDS)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("name", errs[0])
+
 
 class CatalogDirTest(TempDirTest):
     """임시 폴더에 작은 목록을 만든다."""
@@ -212,6 +222,15 @@ class CheckCommandTest(CatalogDirTest):
         code, out = self.run_main("check")
         self.assertEqual(code, 1)
         self.assertIn("broken.md", out)
+
+    def test_list_shaped_name_fails_check_with_file_name(self):
+        self.add("superpowers", SAMPLE.replace("name: superpowers", "name: [베타, superpowers]"))
+        code, out = self.run_main("check")
+        self.assertEqual(code, 1)
+        self.assertIn("superpowers.md", out)
+        code, out = self.run_main("index")
+        self.assertEqual(code, 1)
+        self.assertIn("superpowers.md", out)
 
     def test_broken_file_does_not_stop_other_entries(self):
         self.add("broken", "## 무엇인가\n")

@@ -29,6 +29,7 @@ REQUIRED = (
     "tried", "summary", "sources", "checked",
 )
 TOOL_REQUIRED = ("install", "grants", "scope")
+LIST_KEYS = ("categories", "sources")
 BODY_HEADINGS = ("## 무엇인가", "## 왜 이렇게 판단했나")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -96,6 +97,14 @@ def _choices(values) -> str:
 def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
     """설명 파일 하나의 문제를 한국어 문구로 돌려준다. 문제가 없으면 빈 목록."""
     errors: list[str] = []
+
+    # [가, 나] 꼴은 categories와 sources에만 쓴다. 다른 항목이 목록이면 아래 검사가 깨지므로 여기서 멈춘다.
+    listed = [
+        key for key, value in entry.items()
+        if not key.startswith("_") and key not in LIST_KEYS and isinstance(value, list) and value
+    ]
+    if listed:
+        return [f"{key} 항목은 값 하나만 적는다 ([가, 나] 꼴은 categories와 sources에만 쓴다)" for key in listed]
 
     for key in REQUIRED:
         if not entry.get(key):
