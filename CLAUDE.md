@@ -20,10 +20,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 폴더 구조
 
 ```
+README.md           설치·업데이트·시험해 보는 법
+.claude-plugin/      이 저장소를 마켓플레이스 usefulclaude로 등록 (marketplace.json)
 docs/               방법 정리. 주제마다 한 파일 (형식은 docs/README.md)
 docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
 plugins/toolkit/catalog/   목록. 도구나 방법 하나마다 설명 파일 하나 (entries/), 분야 14칸 (categories.json)
-plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py)
+plugins/toolkit/.claude-plugin/  플러그인 정보 (plugin.json, 판 번호는 적지 않음)
+plugins/toolkit/skills/    세팅 명령 /toolkit:setup (setup/SKILL.md)
+plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·기록(setup.py)
 plugins/toolkit/templates/ 가져다 쓸 설정 틀. global/은 ~/.claude/ 용, project/는 다른 프로젝트 용
 tests/              스크립트 테스트
 reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐고, 무엇을 확인하지 못했는지
@@ -39,9 +43,10 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 
 - 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀은 `plugins/toolkit/templates/project/permissions-guard.json`(묻기·금지)과 `permissions-allow.json`(허용)
 - 목록에 설명 파일 100개: 추천 34, 지켜보기 61, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
+- 플러그인 `toolkit`으로 묶었다. 새 프로젝트에서 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 설치하는 법은 [README.md](README.md).
 - 조사하는 법: [plugins/toolkit/catalog/RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md). 분야마다 에이전트 하나가 조사해 쓰고, 다른 에이전트가 출처를 다시 열어 확인한다.
 
-앞으로 만들 것(초기 세팅 명령, 자동 조사, 물어보기 명령)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일)와 2단계(14개 분야 첫 조사)까지 했다. 다음은 3단계(플러그인으로 묶고 초기 세팅 명령 만들기)다.
+앞으로 만들 것(물어보기 명령, 자동 조사)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일), 2단계(14개 분야 첫 조사), 3단계(플러그인으로 묶고 세팅 명령 만들기)까지 했다. 다음은 4단계(물어보기 명령)다.
 
 ## 설명 파일을 고친 뒤 실행할 것
 
@@ -52,6 +57,8 @@ python3 plugins/toolkit/scripts/catalog.py index --check  # 표가 설명 파일
 ```
 
 스크립트를 고쳤으면 테스트도 돌린다: `python3 -m unittest discover -s tests`
+
+플러그인 파일(`marketplace.json`, `plugin.json`, `skills/`)을 고쳤으면 `claude plugin validate .`와 `claude plugin validate plugins/toolkit`도 돌린다. 판 번호(`version`)가 없다는 경고는 일부러 둔 것이다.
 
 ## 설정 파일을 다룰 때
 
