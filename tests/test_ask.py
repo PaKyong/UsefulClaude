@@ -133,6 +133,18 @@ class FindTest(unittest.TestCase):
         )
         self.assertEqual(matches(find(entries, [], "https://docs.example.com/tool/setup")), [("tool", "link")])
 
+    def test_find_cited_source_is_weaker_than_link(self):
+        guard = entry("guard", sources=[
+            "https://github.com/kenryu42/guard", "https://github.com/other/thing", "https://docs.example.com/guide",
+        ])
+        thing = entry("thing-entry", sources=["https://github.com/other/thing"])
+        self.assertEqual(
+            matches(find([guard, thing], [], "https://github.com/other/thing")),
+            [("thing-entry", "link"), ("guard", "cited")],
+        )
+        self.assertEqual(matches(find([guard], [], "https://docs.example.com/guide/part")), [("guard", "cited")])
+        self.assertEqual(matches(find([guard], [], "https://github.com/kenryu42/guard")), [("guard", "link")])
+
     def test_find_site_address_matches_only_from_source_side(self):
         site = entry("sentry", sources=["https://mcp.example.dev/"])
         docs = entry("docs-tool", sources=["https://code.example.com/docs/en/tool"])

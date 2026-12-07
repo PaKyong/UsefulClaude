@@ -22,7 +22,7 @@ import catalog
 HOME_MARKETPLACE = "usefulclaude"
 CATALOG_DIR = Path(__file__).resolve().parent.parent / "catalog"
 LIMIT = 10
-MATCH_ORDER = ("link", "repo", "exact", "partial")
+MATCH_ORDER = ("link", "cited", "repo", "exact", "partial")
 VERDICT_ORDER = tuple(catalog.VERDICTS)
 # `주인/저장소` 꼴의 GitHub 줄임 주소. 앞은 GitHub 사용자 이름 꼴, 뒤는 저장소 이름 꼴.
 REPO_SHORTHAND = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -143,21 +143,31 @@ def _install_mentions(install: str, owner_repo: str) -> bool:
     return re.search(pattern, install.lower()) is not None
 
 
+def _better(current: str | None, new: str) -> str:
+    return new if current is None or MATCH_ORDER.index(new) < MATCH_ORDER.index(current) else current
+
+
 def _link_match(entry: dict, query: str) -> str | None:
+    """첫째 출처(그 도구나 방법의 본거지)나 install에 적힌 저장소가 맞으면 link.
+
+    다른 출처는 비교 대상이나 함께 본 글일 수 있어서, 맞아도 약한 cited로 내놓는다.
+    """
     query_repo = github_repo(query)
     found = None
     sources = entry.get("sources")
-    for source in sources if isinstance(sources, list) else []:
-        if not isinstance(source, str):
-            continue
-        link = normalize_link(source)
+    links = [normalize_link(s) for s in sources if isinstance(s, str)] if isinstance(sources, list) else []
+    for index, link in enumerate(links):
         if link == query or _inside(link, query, site_ok=True) or _inside(query, link):
-            return "link"
-        if query_repo and github_repo(link) == query_repo:
-            found = "repo"
+            if index == 0:
+                return "link"
+            found = _better(found, "cited")
+        elif query_repo and github_repo(link) == query_repo:
+            found = _better(found, "repo")
     install = _text(entry.get("install"))
     if query_repo and install and _install_mentions(install, query_repo.split("/", 1)[1]):
-        return "link" if query == query_repo else "repo"
+        if query == query_repo:
+            return "link"
+        found = _better(found, "repo")
     return found
 
 
@@ -211,7 +221,8 @@ def _rank(items: list[dict], query: str, link: str | None) -> list[dict]:
 def find(entries: list[dict], drafts: list[dict], query: str) -> dict:
     """이름이나 링크로 찾는다. 비추천도 찾는다("왜 권하지 않는지"가 답이 되므로).
 
-    링크 질의: 출처가 같거나 한쪽이 다른 쪽 아래면 link, GitHub 저장소만 같으면 repo.
+    링크 질의: 첫째 출처가 같거나 한쪽이 다른 쪽 아래면 link, 다른 출처가 그렇면 cited,
+    GitHub 저장소만 같으면 repo.
     이름 질의: id나 이름 앞부분(괄호 앞)이 같으면 exact, 한쪽이 다른 쪽에 들어 있으면 partial.
     """
     link = link_query(query)

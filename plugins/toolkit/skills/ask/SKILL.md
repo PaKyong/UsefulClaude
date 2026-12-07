@@ -54,12 +54,13 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" find --query='<이름이나 링�
 
 | match | 뜻 |
 |---|---|
-| `link` | 링크가 출처와 같거나 그 아래다. 그 설명 파일이다 |
+| `link` | 링크가 그 설명 파일의 본거지(첫째 출처나 까는 법에 적힌 저장소)와 같거나 그 아래다. 그 설명 파일이다 |
+| `cited` | 그 설명 파일이 이 링크를 근거로 들었을 뿐이다. 비교 대상 같은 다른 것일 수 있다 |
 | `repo` | GitHub 저장소만 같다. 같은 저장소의 다른 것일 수 있다 |
 | `exact` | id나 이름이 같다 |
 | `partial` | 이름 일부가 맞는다. 다른 것일 수 있으니 이름과 한 줄 설명(`summary`)을 보고 판단한다 |
 
-- 결과가 `repo`뿐이면 링크의 마지막 부분(예: `…/plugins/code-review` → `code-review`)을 이름으로 다시 찾는다. 그래도 맞는 것이 없으면 목록에 없는 것으로 본다.
+- 결과가 `cited`나 `repo`뿐이면 링크의 마지막 부분(예: `…/plugins/code-review` → `code-review`)을 이름으로 다시 찾는다. 그래도 맞는 것이 없으면 목록에 없는 것으로 본다. 이때 `cited`로 나온 설명 파일은 "목록의 ○○가 이 링크를 근거로 들었다"고만 알린다.
 - 여러 개가 나와 헷갈리면 후보를 보여 주고 묻는다.
 - 맞는 것을 찾으면 `path`의 설명 파일을 읽는다.
 
@@ -69,7 +70,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" find --query='<이름이나 링�
 2. 그 분야의 목록을 받는다.
 
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" list --project "${CLAUDE_PROJECT_DIR}" --categories <id들, 쉼표로>
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" list --project "${CLAUDE_PROJECT_DIR}" --categories '<id들, 쉼표로>'
    ```
 
 3. 나온 항목의 이름과 한 줄 설명(`summary`)을 보고 질문에 맞는 것을 추천 먼저 5개까지 고른다. 고른 것의 설명 파일(`entries_dir`의 `<id>.md`)을 읽는다.
@@ -102,12 +103,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" find --query='<이름이나 링�
 
 - RESEARCH.md 중 "조사하는 에이전트"의 일 처리(`entries/`에 쓰기, 분야 한도 세기, `catalog.py check`, 커밋하지 않기, 끝낼 때의 보고)는 여기에 맞지 않는다. 대신 5단계대로 초안 폴더에 쓴다.
 - 하고 싶은 일 질문은 새로 조사할 것을 2개까지로 한다. 더 있으면 이름만 알린다.
-- 조사한 내용으로 3단계 꼴로 답하되, 맨 앞에 "목록에 없어서 새로 조사했다(아직 다른 에이전트가 확인하지 않았다)"고 밝힌다.
+- 조사한 내용으로 3단계 꼴로 답하되, 맨 앞에 "목록에 없어서 새로 조사했다(아직 다른 에이전트가 확인하지 않았다)"고 밝힌다. 까는 법은 "확인 전이라 공식 저장소의 안내와 같은지 보고 실행하라"는 말과 함께 보여 준다.
 
 ## 5. 초안 남기기
 
 조사한 것마다 WRITING.md 형식의 설명 파일을 `${CLAUDE_PLUGIN_DATA}/drafts/<id>.md`에 쓴다. 초안 폴더가 없으면 만든다.
 
+- id(파일 이름)는 영어 소문자, 숫자, 하이픈만 쓴다. 웹에서 본 이름을 그대로 옮기지 않는다. 아래 명령에 그대로 들어가기 때문이다.
+- `sources`의 첫째 링크는 그 도구나 방법의 본거지(공식 저장소나 공식 문서)로 한다.
 - `tried: 조사만 함`, `checked`는 오늘 날짜.
 - 비추천으로 판단한 것도 쓴다. 다음에 같은 것을 또 조사하지 않게.
 - 같은 id의 초안이 이미 있으면 덮어쓰지 않고 사용자에게 묻는다.
@@ -115,7 +118,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" find --query='<이름이나 링�
 쓴 뒤 검사한다.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" check-draft --file "${CLAUDE_PLUGIN_DATA}/drafts/<id>.md" --project "${CLAUDE_PROJECT_DIR}"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" check-draft --file '${CLAUDE_PLUGIN_DATA}/drafts/<id>.md' --project "${CLAUDE_PROJECT_DIR}"
 ```
 
 - `errors`가 빌 때까지 초안을 고치고 다시 검사한다.
@@ -135,11 +138,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py" drafts --dir "${CLAUDE_PLUGIN_DAT
 
 이 단계의 쓰기 명령은 플러그인 폴더가 아니라 이 저장소의 스크립트(`${CLAUDE_PROJECT_DIR}/plugins/toolkit/scripts/`)로 돌린다. 설치된 판과 저장소의 판이 다를 수 있어서다. 고른 초안마다:
 
-1. **확인하는 에이전트를 하나 띄운다.** `${CLAUDE_PROJECT_DIR}/plugins/toolkit/catalog/RESEARCH.md`의 "확인하는 에이전트" 부분과 초안 경로를 넘겨, 출처와 까는 법을 다시 열어 확인하게 한다. 보고된 문제를 초안에서 고치고 `checked`를 확인한 날로 바꾼다. 에이전트를 띄울 수 없으면 사용자에게 알리고, 혼자 다시 확인한 것으로 넣을지 묻는다.
+1. **확인하는 에이전트를 하나 띄운다.** `${CLAUDE_PROJECT_DIR}/plugins/toolkit/catalog/RESEARCH.md`의 "확인하는 에이전트" 부분과 초안 경로를 넘겨, 출처와 까는 법을 다시 열어 확인하게 한다. 보고된 문제를 초안에서 고치고 `checked`를 확인한 날로 바꾼다. 초안의 `install`은 확인하는 에이전트가 공식 안내에서 옮겨 준 글로만 바꾼다. 확인하는 에이전트가 출처나 `install`을 확인하지 못했다고 보고하면(링크가 안 열림 등) 그 초안은 넣지 않고 그대로 둔 채 사용자에게 알린다. 에이전트를 띄울 수 없으면 사용자에게 알리고, 혼자 다시 확인한 것으로 넣을지 묻는다.
 2. **목록으로 옮긴다.**
 
    ```bash
-   python3 "${CLAUDE_PROJECT_DIR}/plugins/toolkit/scripts/ask.py" adopt --draft "<초안 경로>" --project "${CLAUDE_PROJECT_DIR}"
+   python3 "${CLAUDE_PROJECT_DIR}/plugins/toolkit/scripts/ask.py" adopt --draft '<초안 경로>' --project "${CLAUDE_PROJECT_DIR}"
    ```
 
    분야 한도로 거절되면 문구에 나온 길(초안을 바꾸거나, 다른 설명 파일을 바꾸거나)을 보여 주고 사용자가 고르게 한다. 이미 있는 설명 파일을 고치는 일은 사용자가 좋다고 할 때만 한다. 다른 이유로 거절되면 문구를 그대로 보여 준다. 거절되면 초안은 그대로 남는다.

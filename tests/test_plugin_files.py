@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -80,6 +81,27 @@ class SkillFilesTest(unittest.TestCase):
         # 클로드가 알아서 부를 수 있게 둔다(계획의 "정한 값"). 막으려면 이 줄과 README를 같이 고친다.
         self.assertFalse(any(line.startswith("disable-model-invocation") for line in frontmatter(path)))
 
+
+    def ask_text(self):
+        return (SKILLS / "ask" / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_ask_skill_quotes_placeholders_in_preapproved_commands(self):
+        # 확인 창 없이 도는 명령에 클로드가 채우는 자리(<…>)는 작은따옴표 안에 둔다. $( ) 같은 것이 풀리지 않게.
+        text = self.ask_text()
+        lines = [l for l in text.splitlines() if l.strip().startswith('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ask.py"')]
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertNotIn("<", re.sub(r"'[^']*'", "", line), line)
+        step5 = text.split("## 5.")[1].split("## 6.")[0]
+        self.assertIn("영어 소문자, 숫자, 하이픈", step5)
+
+    def test_ask_skill_keeps_unconfirmed_install_text_out(self):
+        text = self.ask_text()
+        step4 = text.split("## 4.")[1].split("## 5.")[0]
+        self.assertIn("공식 저장소의 안내와 같은지", step4)
+        step6 = text.split("## 6.")[1].split("## 7.")[0]
+        self.assertIn("확인하지 못했다고 보고하면", step6)
+        self.assertIn("확인하는 에이전트가 공식 안내에서 옮겨 준 글로만", step6)
 
 if __name__ == "__main__":
     unittest.main()
