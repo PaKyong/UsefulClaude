@@ -30,6 +30,8 @@ REQUIRED = (
 )
 TOOL_REQUIRED = ("install", "grants", "scope")
 LIST_KEYS = ("categories", "sources")
+MAX_PER_CATEGORY = 8
+MAX_RECOMMENDED = 3
 BODY_HEADINGS = ("## 무엇인가", "## 왜 이렇게 판단했나")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -186,9 +188,23 @@ def load_entries(entries_dir: Path, category_ids: set[str]) -> tuple[list[dict],
     return entries, errors
 
 
+def check_caps(entries: list[dict], categories: list[dict]) -> list[str]:
+    """분야마다 설명 파일 수와 추천 수가 한도를 넘지 않는지 본다. 여러 분야에 걸친 것은 분야마다 센다."""
+    errors: list[str] = []
+    for category in categories:
+        rows = [e for e in entries if isinstance(e.get("categories"), list) and category["id"] in e["categories"]]
+        recommended = sum(1 for e in rows if e.get("verdict") == "recommended")
+        if len(rows) > MAX_PER_CATEGORY:
+            errors.append(f"분야 '{category['name']}'에 설명 파일 {len(rows)}개 ({MAX_PER_CATEGORY}개까지)")
+        if recommended > MAX_RECOMMENDED:
+            errors.append(f"분야 '{category['name']}'에 추천 {recommended}개 ({MAX_RECOMMENDED}개까지)")
+    return errors
+
+
 def _load(catalog_dir: Path) -> tuple[list[dict], list[dict], list[str]]:
     categories = load_categories(catalog_dir / "categories.json")
     entries, errors = load_entries(catalog_dir / "entries", {c["id"] for c in categories})
+    errors.extend(check_caps(entries, categories))
     return categories, entries, errors
 
 

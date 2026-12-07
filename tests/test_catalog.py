@@ -232,6 +232,13 @@ class CheckCommandTest(CatalogDirTest):
         self.assertEqual(code, 1)
         self.assertIn("superpowers.md", out)
 
+    def test_check_command_fails_on_cap(self):
+        for i in range(9):
+            self.add(f"e{i}", SAMPLE.replace("id: superpowers", f"id: e{i}").replace("verdict: recommended", "verdict: watch"))
+        code, out = self.run_main("check")
+        self.assertEqual(code, 1)
+        self.assertIn("8개까지", out)
+
     def test_broken_file_does_not_stop_other_entries(self):
         self.add("broken", "## 무엇인가\n")
         self.add("fine")
@@ -243,6 +250,39 @@ class CheckCommandTest(CatalogDirTest):
 
 
 CATEGORIES = load_categories(CATALOG / "categories.json")
+
+
+CATEGORIES = load_categories(CATALOG / "categories.json")
+
+
+def many(count, categories, recommended=0):
+    """같은 분야의 설명 파일 count개. 앞의 recommended개만 추천."""
+    return [
+        good(id=f"e{i}", name=f"e{i}", categories=categories,
+             verdict="recommended" if i < recommended else "watch")
+        for i in range(count)
+    ]
+
+
+class CapsTest(unittest.TestCase):
+    def test_category_with_9_entries_is_error(self):
+        errs = catalog.check_caps(many(9, ["quality"]), CATEGORIES)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("코드 품질", errs[0])
+        self.assertIn("9", errs[0])
+
+    def test_category_with_4_recommended_is_error(self):
+        errs = catalog.check_caps(many(4, ["quality"], recommended=4), CATEGORIES)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("추천", errs[0])
+        self.assertIn("4", errs[0])
+
+    def test_entry_counts_in_each_of_its_categories(self):
+        errs = catalog.check_caps(many(4, ["web", "game"], recommended=4), CATEGORIES)
+        self.assertEqual(len(errs), 2)
+
+    def test_8_entries_and_3_recommended_is_fine(self):
+        self.assertEqual(catalog.check_caps(many(8, ["quality"], recommended=3), CATEGORIES), [])
 
 
 class RenderIndexTest(unittest.TestCase):
