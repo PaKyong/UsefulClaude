@@ -46,6 +46,9 @@ MARKET_NAMES = {"official": "claude-plugins-official", "community": "claude-comm
 COMPACT_KEYS = ("source", "url", "repo", "path", "ref", "sha")
 BASE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 OTHER_PATHS = ("plugins/toolkit/catalog", "reports")
+# 조사 명령이 스스로 쓰는 파일: 새 보고서(추가)와 기준 파일(고침). 그 밖의 바뀜은 "그 밖에"로 남긴다
+RECORD_REPORT = re.compile(r"reports/research-\d{4}-\d{2}-\d{2}(?:-\d+)?\.md")
+RECORD_STATE = "reports/research-state.json"
 STATUS_WORDS = {"A": "추가", "D": "지움"}
 VERDICT_RANK = {"rejected": 0, "watch": 1, "recommended": 2}
 UNTRIED = "조사만 함"
@@ -444,6 +447,7 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
 
     설명 파일은 추가/고침/지움과 verdict·install·categories의 옛 값 → 새 값을, 목록 폴더와 reports/의
     다른 파일은 경로만 적는다. 조사 커밋에 들어갈 수 있는 것을 사람이 빠짐없이 보게 하려는 것이다.
+    조사 명령이 스스로 쓰는 새 보고서와 기준 파일은 "조사 기록"으로 따로 적는다.
     """
     if not BASE_PATTERN.match(base):
         raise ResearchError(f"--base로 쓸 수 없는 이름: {base}")
@@ -467,8 +471,12 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
     def is_entry(path: str) -> bool:
         return path.startswith(ENTRIES_PATH + "/") and path.endswith(".md")
 
+    def is_record(status: str, path: str) -> bool:
+        return (status == "A" and bool(RECORD_REPORT.fullmatch(path))) or (status == "M" and path == RECORD_STATE)
+
     rows = sorted((r for r in found if is_entry(r[1])), key=lambda r: Path(r[1]).stem)
-    others = sorted((r for r in found if not is_entry(r[1])), key=lambda r: r[1])
+    records = sorted((r for r in found if not is_entry(r[1]) and is_record(*r)), key=lambda r: r[1])
+    others = sorted((r for r in found if not is_entry(r[1]) and not is_record(*r)), key=lambda r: r[1])
 
     lines = []
     for status, path in rows:
@@ -493,6 +501,7 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
         except (catalog.EntryError, OSError, UnicodeDecodeError) as error:
             lines.append(f"- {status}: `{entry_id}` (읽지 못함: {error})")
     lines += [f"- 그 밖에 바뀐 파일: `{path}` ({STATUS_WORDS.get(status, '고침')})" for status, path in others]
+    lines += [f"- 조사 기록: `{path}` ({STATUS_WORDS.get(status, '고침')})" for status, path in records]
     return "\n".join(lines) if lines else "- 바뀐 설명 파일 없음"
 
 

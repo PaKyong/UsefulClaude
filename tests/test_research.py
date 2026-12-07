@@ -485,6 +485,8 @@ class ChangesTest(unittest.TestCase):
         (self.entries.parent / "README.md").write_text("표\n", encoding="utf-8")
         (self.root / "reports").mkdir()
         (self.root / "reports" / "old.md").write_text("지난 보고서\n", encoding="utf-8")
+        (self.root / "reports" / "research-2026-12-07.md").write_text("지난 조사 보고서\n", encoding="utf-8")
+        (self.root / "reports" / "research-state.json").write_text("{}\n", encoding="utf-8")
         self.git("add", ".")
         self.git("commit", "-q", "-m", "first")
         self.git("switch", "-q", "-c", "research/2026-12-14")
@@ -521,6 +523,27 @@ class ChangesTest(unittest.TestCase):
         self.assertIn("그 밖에 바뀐 파일: `reports/old.md` (지움)", text)
         self.assertNotIn("elsewhere", text)
         self.assertEqual(len(text.splitlines()), 3, text)
+
+    def test_changes_shows_new_report_and_state_as_research_records(self):
+        (self.root / "reports" / "research-2026-12-14.md").write_text("보고서\n", encoding="utf-8")
+        (self.root / "reports" / "research-2026-12-14-2.md").write_text("둘째 보고서\n", encoding="utf-8")
+        (self.root / "reports" / "research-state.json").write_text('{"recorded": "2026-12-14"}\n', encoding="utf-8")
+        text = changes("main", subprocess.run, root=self.root)
+        self.assertIn("조사 기록: `reports/research-2026-12-14.md` (추가)", text)
+        self.assertIn("조사 기록: `reports/research-2026-12-14-2.md` (추가)", text)
+        self.assertIn("조사 기록: `reports/research-state.json` (고침)", text)
+        self.assertNotIn("그 밖에", text)
+        self.assertEqual(len(text.splitlines()), 3, text)
+
+    def test_changes_keeps_unusual_report_changes_as_other_files(self):
+        (self.root / "reports" / "research-2026-12-07.md").write_text("지난 보고서를 고침\n", encoding="utf-8")
+        (self.root / "reports" / "research-state.json").unlink()
+        (self.root / "reports" / "research-notes.md").write_text("메모\n", encoding="utf-8")
+        text = changes("main", subprocess.run, root=self.root)
+        self.assertIn("그 밖에 바뀐 파일: `reports/research-2026-12-07.md` (고침)", text)
+        self.assertIn("그 밖에 바뀐 파일: `reports/research-state.json` (지움)", text)
+        self.assertIn("그 밖에 바뀐 파일: `reports/research-notes.md` (추가)", text)
+        self.assertNotIn("조사 기록", text)
 
     def test_changes_warns_on_used_entries(self):
         (self.entries / "used.md").unlink()

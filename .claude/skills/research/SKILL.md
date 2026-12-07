@@ -140,6 +140,7 @@ python3 plugins/toolkit/scripts/research.py changes --base main
 
 - `⚠` 줄이 있으면 써 본 기록이 있는 설명 파일을 지웠거나 낮춘 것이다. 그 파일을 main 판으로 되돌리고(`git checkout main -- '<그 파일>'`) 보고서의 "바꾼 것"에 제안으로만 적는다. 그리고 다시 뽑는다.
 - "그 밖에 바뀐 파일"에 `plugins/toolkit/catalog/README.md`(분야별 표) 말고 다른 것이 있으면, 이 명령이 고칠 파일이 아니다. 고친 것은 main 판으로 되돌리고 새로 만든 것은 지운 뒤 다시 뽑는다. 무엇이었는지 보고서의 "확인하지 못한 것"에 적는다.
+- "조사 기록" 줄은 이 명령이 쓰는 파일(새 보고서 `reports/research-<날짜>.md`, 기준 파일 `reports/research-state.json`)이라 그대로 둔다. 보고서를 쓴 뒤에 다시 뽑으면 나온다.
 
 그다음 `reports/research-<오늘>.md`를 쓴다. 짧게 쓰고, 설명 파일에 쓴 내용을 되풀이하지 않는다. 쉬운 한국어로(`~/.claude/CLAUDE.md`의 글쓰기 규칙). 순서:
 
