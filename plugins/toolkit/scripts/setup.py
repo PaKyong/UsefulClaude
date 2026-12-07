@@ -21,9 +21,12 @@ import catalog
 
 STATE_FILE = Path(".claude/toolkit-setup.json")
 CATALOG_DIR = Path(__file__).resolve().parent.parent / "catalog"
+# 플러그인 id에는 영문, 숫자, 점, 밑줄, 붙임표만 받는다. 설명 파일 글에 셸 기호(; | $ ` 등)가 섞여
+# 사람에게 보여 줄 명령에 그대로 실리는 일을 막는다.
+PLUGIN_ID = r"[A-Za-z0-9._-]+@[A-Za-z0-9._-]+"
 INSTALL_PATTERN = re.compile(r"(?:claude plugin install|/plugin install)\s+(\S+)")
 # 명령 한 줄뿐인 install 글. 앞의 "클로드 안에서 "는 어디서 치는지만 알려 주므로 받아 준다.
-SINGLE_COMMAND = re.compile(r"^(?:클로드 안에서 )?(?:claude plugin install|/plugin install) (\S+@\S+?)[.,]?$")
+SINGLE_COMMAND = re.compile(rf"^(?:클로드 안에서 )?(?:claude plugin install|/plugin install) ({PLUGIN_ID}?)[.,]?$")
 CHECK_FAILED = "설치 여부를 확인하지 못했다. '설치됨' 표시가 없다"
 
 
@@ -41,7 +44,7 @@ def plugin_id(install: str) -> str | None:
     if not match:
         return None
     token = match.group(1).rstrip(",.")
-    return token if "@" in token else None
+    return token if re.fullmatch(PLUGIN_ID, token) else None
 
 
 def install_command(entry: dict) -> str | None:
@@ -136,7 +139,10 @@ def load_state(project: Path) -> tuple[dict, str | None]:
     except (json.JSONDecodeError, OSError, UnicodeDecodeError):
         data = None
     if not _valid_state(data):
-        return empty_state(), f"지난 선택 파일({path})을 읽지 못해 처음 실행처럼 보여 준다"
+        return empty_state(), (
+            f"지난 선택 파일({path})을 읽지 못해 처음 실행처럼 보여 준다. "
+            "이 파일이 그대로면 이번 선택을 기록하지 못한다. 지우거나 옮긴 뒤 다시 실행한다"
+        )
     state = empty_state()
     state.update({k: data[k] for k in ("categories", "decisions", "seen") if k in data})
     return state, None
