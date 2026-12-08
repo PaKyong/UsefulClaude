@@ -240,7 +240,7 @@ claude plugin marketplace remove usefulclaude
 ## 한계
 
 - 목록 대부분은 "조사만 함"이다. 이 저장소에서 실제로 써 본 것은 superpowers(설계와 계획 단계)와 권한 설정 틀이고, 그 밖에 다섯 개(code-review, code-simplifier, ralph-loop, frontend-design, security-guidance 플러그인)는 이 컴퓨터에 깔려 있기만 하고 평가는 아직 없다. 판단이 틀릴 수 있으니 근거와 출처를 같이 본다.
-- "[설치됨]" 표시는 `claude plugin install`로 깐 플러그인만 알아본다. `claude mcp add`나 npm으로 깐 것은 깔렸는지 모르는 것으로 나온다.
+- "설치됨" 줄은 `claude plugin install`로 깐 플러그인만 알아본다. `claude mcp add`나 npm으로 깐 것은 깔렸는지 모르는 것으로 나온다.
 
 ## 이 저장소를 고치는 사람용
 
@@ -320,6 +320,7 @@ claude --plugin-dir ./plugins/toolkit
 ## 지금 상태와 앞으로
 
 - 2026-12-07: 14개 분야를 모두 한 번씩 조사했고([첫 조사 기록](reports/2026-12-first-research.md)), `/research`로 자동 조사를 한 번 돌렸다([보고서](reports/research-2026-12-07.md)).
+- 2026-12-08: 판단에 "써 볼 만함"을 더하고 지켜보기 62개를 다시 나눴다. `/toolkit:setup` 화면을 깔 것과 방법으로 나누고, 지켜보기는 이름만 모아 보이게 바꿨다([설계](docs/superpowers/specs/2026-12-08-setup-try-grade-design.md)).
 - 다음: `/research`를 몇 번 더 손으로 돌려 보고, 보고서가 쓸 만하면 주 1회 예약 실행으로 바꾼다. 무엇을 왜 만드는지와 단계별 계획은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다.
 
 ## 근거
