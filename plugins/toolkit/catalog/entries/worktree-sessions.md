@@ -3,7 +3,7 @@ id: worktree-sessions
 name: 작업 폴더를 나눠 세션 여럿 같이 돌리기
 kind: method
 categories: [git]
-verdict: watch
+verdict: try
 evidence: official
 tried: 조사만 함
 summary: 세션마다 저장소의 복사본 폴더(git worktree)를 따로 줘서 서로 파일을 덮어쓰지 않게 하고, 세션을 뒤에서 돌려 놓고 한 화면에서 살피는 방법
@@ -48,7 +48,7 @@ claude agents
 
 ## 왜 이렇게 판단했나
 
-**지켜보기.** 반은 지금 써도 되고 반은 아직 이르다.
+**써 볼 만함.** 반은 지금 써도 되고 반은 아직 이르다. worktree로 띄우는 쪽부터 써 본다.
 
 - worktree로 띄우는 쪽은 실험 딱지가 없고 문서가 자세하다. 지금 써도 된다.
 - 한 화면에서 보는 쪽(agent view)은 공식 문서가 "연구용 미리보기"라고 적는다. 화면과 단축키가 바뀔 수 있다.

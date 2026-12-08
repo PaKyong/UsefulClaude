@@ -3,7 +3,7 @@ id: anthropic-data-plugin
 name: data (Anthropic의 데이터 분석 플러그인)
 kind: plugin
 categories: [data-ml]
-verdict: watch
+verdict: try
 evidence: official
 tried: 조사만 함
 summary: 데이터 살펴보기, SQL 쓰기, 그림 그리기, 대시보드 만들기, 내보내기 전 검증을 정해진 절차대로 하게 하는 Anthropic의 스킬 묶음. 주로 Cowork(Anthropic의 데스크톱 앱)용으로 만들었고 클로드 코드에서도 쓸 수 있다
@@ -51,7 +51,7 @@ README는 "명령 6개와 스킬 6개"라고 소개하는데 지금 폴더 구�
 
 ## 왜 이렇게 판단했나
 
-**지켜보기.** 출처는 확실하고 써 본 글도 좋게 평했지만, 그 글은 Cowork에서 써 본 것이다. 클로드 코드에서 써 본 기록은 찾지 못했다.
+**써 볼 만함.** Anthropic이 만들었고 훅 없이 안내문과 연결 설정뿐이며, 써 본 글도 좋게 평했다. 다만 그 글은 Cowork에서 써 본 것이다. 클로드 코드에서 써 본 기록은 찾지 못했다.
 
 좋게 본 근거:
 

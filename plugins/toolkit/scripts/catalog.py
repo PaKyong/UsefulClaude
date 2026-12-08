@@ -21,7 +21,9 @@ KINDS = {
     "tool": "기타 도구",
     "method": "방법",
 }
-VERDICTS = {"recommended": "추천", "watch": "지켜보기", "rejected": "비추천"}
+VERDICTS = {"recommended": "추천", "try": "써 볼 만함", "watch": "지켜보기", "rejected": "비추천"}
+# 판단의 높낮이. 세팅 명령의 "올라감"과 자동 조사의 "판단을 낮췄다"가 이것으로 견준다
+VERDICT_RANK = {"rejected": 0, "watch": 1, "try": 2, "recommended": 3}
 EVIDENCE = {"official": "공식", "multiple": "여러 곳", "single": "한 곳"}
 SCOPES = ("user", "project")
 REQUIRED = (
@@ -147,7 +149,7 @@ def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
                 )
 
     if entry.get("verdict") == "recommended" and entry.get("evidence") == "single":
-        errors.append("한 곳에서만 본 것은 추천으로 올릴 수 없다 (verdict를 watch로 하거나 출처를 더 찾는다)")
+        errors.append("한 곳에서만 본 것은 추천으로 올릴 수 없다 (verdict를 try나 watch로 하거나 출처를 더 찾는다)")
 
     sources = entry.get("sources")
     if sources:

@@ -3,7 +3,7 @@ id: custom-skills
 name: 내 스킬 만들기 (되풀이하는 지시를 SKILL.md로 저장하기)
 kind: method
 categories: [claude-config]
-verdict: watch
+verdict: try
 evidence: multiple
 tried: 조사만 함
 summary: 채팅에 매번 붙여 넣던 절차나 지시를 파일 하나(SKILL.md)로 저장해 두고 /이름으로 부르거나 클로드가 알아서 꺼내 쓰게 하는 기본 기능. 스킬을 만들고 시험해 주는 공식 플러그인 skill-creator도 함께 다룬다
@@ -74,7 +74,7 @@ disable-model-invocation: true
 
 ## 왜 이렇게 판단했나
 
-**지켜보기.** 반은 지금 써도 되고 반은 근거가 약하다.
+**써 볼 만함.** 반은 지금 써도 되고 반은 근거가 약하다. 내가 `/이름`으로 부르는 절차 스킬부터 만들어 본다.
 
 지금 써도 되는 쪽: **내가 `/이름`으로 부르는 절차 스킬.** 부르면 확실히 실리고, 공식 문서가 팀 절차를 두는 자리로 권한다.
 

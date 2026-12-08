@@ -1,6 +1,6 @@
 ---
 id: superpowers
-name: superpowers
+name: superpowers (설계·계획·테스트 순서로 일하게 하는 묶음)
 kind: plugin
 categories: [planning, quality]
 verdict: recommended

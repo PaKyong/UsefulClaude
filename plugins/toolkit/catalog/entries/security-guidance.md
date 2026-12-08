@@ -1,6 +1,6 @@
 ---
 id: security-guidance
-name: security-guidance
+name: security-guidance (고칠 때마다 보안 문제 살펴보기)
 kind: plugin
 categories: [security]
 verdict: recommended

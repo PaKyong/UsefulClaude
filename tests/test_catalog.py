@@ -142,6 +142,9 @@ class ValidateEntryTest(unittest.TestCase):
         errs = validate_entry(good(verdict="recommended", evidence="single"), IDS)
         self.assertEqual(len(errs), 1)
 
+    def test_try_with_single_source_evidence_is_ok(self):
+        self.assertEqual(validate_entry(good(verdict="try", evidence="single"), IDS), [])
+
     def test_tool_entry_needs_install_grants_scope(self):
         entry = good()
         del entry["install"], entry["grants"], entry["scope"]
@@ -326,15 +329,16 @@ class RenderIndexTest(unittest.TestCase):
         self.assertLess(text.index("### 게임"), text.index("## 공통 작업"))
         self.assertLess(text.index("## 공통 작업"), text.index("### 기획·설계"))
 
-    def test_order_is_recommended_watch_rejected_then_name(self):
+    def test_order_is_recommended_try_watch_rejected_then_name(self):
         entries = [
             good(id="d-rejected", name="d", verdict="rejected"),
             good(id="b-rec", name="b", verdict="recommended"),
             good(id="c-watch", name="c", verdict="watch"),
+            good(id="e-try", name="e", verdict="try"),
             good(id="a-rec", name="a", verdict="recommended"),
         ]
         text = render_index(entries, CATEGORIES)
-        order = [text.index(f"entries/{i}.md") for i in ("a-rec", "b-rec", "c-watch", "d-rejected")]
+        order = [text.index(f"entries/{i}.md") for i in ("a-rec", "b-rec", "e-try", "c-watch", "d-rejected")]
         self.assertEqual(order, sorted(order))
 
     def test_pipe_in_summary_is_escaped(self):

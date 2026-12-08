@@ -1,6 +1,6 @@
 ---
 id: agent-teams
-name: 에이전트 팀 (agent teams)
+name: 에이전트 팀 (여러 클로드 세션이 팀처럼 나눠 일하기)
 kind: method
 categories: [teams]
 verdict: watch

@@ -1,6 +1,6 @@
 ---
 id: ralph-loop
-name: ralph-loop
+name: ralph-loop (같은 지시를 되풀이해 혼자 끝까지 하게 하기)
 kind: plugin
 categories: [teams]
 verdict: rejected

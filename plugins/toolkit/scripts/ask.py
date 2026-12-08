@@ -243,7 +243,7 @@ def list_entries(entries: list[dict], categories: list[dict], wanted: list[str] 
     return [brief(e) for e in rows]
 
 
-RECOMMENDED_HELP = "초안의 판단을 지켜보기(watch)로 바꾸거나, 이 분야의 추천 하나를 지켜보기로 내린 뒤 다시 실행한다"
+RECOMMENDED_HELP = "초안의 판단을 써 볼 만함(try)이나 지켜보기(watch)로 바꾸거나, 이 분야의 추천 하나를 내린 뒤 다시 실행한다"
 FILES_HELP = "초안의 분야를 바꾸거나, 이 분야의 다른 설명 파일에서 이 분야를 뺀 뒤 다시 실행한다"
 
 

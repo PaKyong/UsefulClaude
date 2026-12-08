@@ -1,6 +1,6 @@
 ---
 id: promptfoo
-name: promptfoo
+name: promptfoo (AI 앱을 시험 문제로 채점하는 도구)
 kind: tool
 categories: [ai-app]
 verdict: watch

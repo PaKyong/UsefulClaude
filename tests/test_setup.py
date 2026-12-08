@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -55,8 +56,8 @@ def plugin(id, categories, verdict="recommended"):
 
 
 def items(result):
-    """분야 id → 그 분야의 항목 dict 목록 (추천, 지켜보기 순)."""
-    return {c["id"]: c["recommended"] + c["watch"] for c in result["categories"]}
+    """분야 id → 그 분야의 항목 dict 목록 (추천, 써 볼 만함, 지켜보기 순)."""
+    return {c["id"]: c["recommended"] + c["try"] + c["watch"] for c in result["categories"]}
 
 
 def by_id(result):
@@ -86,12 +87,12 @@ def write_catalog(folder, entries):
     return folder
 
 
-def full_catalog(folder):
-    """분야마다 설명 파일 12개(추천 3개), 이름 60자, 한 줄 설명 160자로 꽉 찬 목록."""
+def full_catalog(folder, rest="watch"):
+    """분야마다 설명 파일 12개(추천 3개, 나머지는 rest), 이름 60자, 한 줄 설명 160자로 꽉 찬 목록."""
     entries = []
     for c in CATEGORIES:
         for i in range(12):
-            e = plugin(f"{c['id']}-entry-{i:02d}", [c["id"]], "recommended" if i < 3 else "watch")
+            e = plugin(f"{c['id']}-entry-{i:02d}", [c["id"]], "recommended" if i < 3 else rest)
             e["name"] = "가" * 60
             e["summary"] = "나" * 160
             e["evidence"] = "multiple"
@@ -284,35 +285,130 @@ class RecommendTest(unittest.TestCase):
         item = by_id(self.build([entry("b", ["docs"])], state=state))["b"]
         self.assertEqual((item["status"], item["ask"]), ("upgraded", True))
 
-    def test_watch_items_are_short_except_pending(self):
-        state = empty_state()
-        state["decisions"] = {"p": "accepted"}
-        state["seen"] = {"p": "watch"}
-        entries = [
-            entry("a", ["docs"]),
-            entry("w", ["docs"], "watch"),
-            plugin("p", ["docs"], "watch"),
-            plugin("i", ["docs"], "watch"),
-        ]
-        found = by_id(self.build(entries, state=state, installed={"i@market"}))
-        self.assertIn("summary", found["a"])
-        self.assertEqual(found["p"]["status"], "pending")
-        self.assertIn("summary", found["p"])
-        self.assertEqual(set(found["w"]), {"id", "status", "ask", "installed"})
-        self.assertEqual(found["i"]["status"], "installed")
-        self.assertEqual(set(found["i"]), {"id", "name", "status", "ask", "installed"})
+    def test_try_separated_and_items_same_shape(self):
+        entries = [entry("r", ["docs"]), entry("t", ["docs"], "try"), entry("w", ["docs"], "watch")]
+        [docs] = [c for c in self.build(entries)["categories"] if c["id"] == "docs"]
+        self.assertEqual([[i["id"] for i in docs[k]] for k in ("recommended", "try", "watch")], [["r"], ["t"], ["w"]])
+        for item in docs["recommended"] + docs["try"] + docs["watch"]:
+            self.assertEqual(set(item), {"id", "name", "kind", "verdict", "summary", "installed", "status", "ask"})
 
-    def test_full_watch_keeps_long_items(self):
-        result = build_recommendations(
-            [entry("w", ["docs"], "watch")], CATEGORIES, ["docs"], empty_state(), None, False, full_watch=True
+    def test_upgrade_by_grade(self):
+        state = empty_state()
+        state["seen"] = {"a": "watch", "b": "try", "c": "try", "d": "recommended", "e": "모르는값"}
+        entries = [
+            entry("a", ["docs"], "try"),
+            entry("b", ["docs"]),
+            entry("c", ["docs"], "try"),
+            entry("d", ["docs"], "try"),
+            entry("e", ["docs"], "try"),
+        ]
+        found = by_id(self.build(entries, state=state))
+        self.assertEqual(
+            {k: (v["status"], v["ask"]) for k, v in found.items()},
+            {
+                "a": ("upgraded", True),
+                "b": ("upgraded", True),
+                "c": ("seen", False),
+                "d": ("seen", False),
+                "e": ("seen", False),
+            },
         )
-        self.assertEqual(by_id(result)["w"]["summary"], "w 설명")
+
+    def test_odd_seen_values_do_not_crash(self):
+        state = empty_state()
+        state["seen"] = {"a": ["watch"], "b": {"x": 1}, "c": 3}
+        entries = [entry("a", ["docs"], "try"), entry("b", ["docs"], "try"), entry("c", ["docs"], "try")]
+        found = by_id(self.build(entries, state=state))
+        self.assertEqual({k: v["status"] for k, v in found.items()}, {"a": "seen", "b": "seen", "c": "seen"})
 
     def test_state_ids_missing_from_catalog_are_ignored(self):
         state = {"categories": ["docs"], "decisions": {"gone": "accepted"}, "seen": {"gone": "recommended"}}
         found = by_id(self.build([entry("a", ["docs"])], state=state))
         self.assertEqual(set(found), {"a"})
         self.assertEqual(found["a"]["status"], "new")
+
+
+class RenderTest(unittest.TestCase):
+    def view(self, entries, chosen=("docs",), state=None, installed=None, show_all=False):
+        result = build_recommendations(entries, CATEGORIES, list(chosen), state or empty_state(), installed, show_all)
+        return setup.render(result)
+
+    def test_tools_then_methods_with_continuous_numbers(self):
+        view = self.view([plugin("p", ["planning"]), entry("m", ["docs"]), plugin("q", ["docs"])])
+        text = view["text"]
+        # "MCP"에도 P·M이 들어 있으므로 이름은 줄 모양(" Q — ")으로 찾는다
+        order = [
+            text.index(s)
+            for s in ("### 깔 것 (플러그인·스킬·MCP 도구)", " Q — ", " P — ", "### 방법 (깔 것 없이 따라 하기)", " M — ")
+        ]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(view["numbers"], ["q", "p", "m"])
+
+    def test_lines_for_each_grade(self):
+        view = self.view([
+            entry("r", ["docs"]), entry("t", ["docs"], "try"),
+            entry("w1", ["docs"], "watch"), entry("w2", ["docs"], "watch"),
+        ])
+        lines = view["text"].splitlines()
+        self.assertIn("**문서·콘텐츠**", lines)
+        self.assertIn("- **1** 추천 · R — r 설명", lines)
+        self.assertIn("- **2** 써 볼 만함 · T — t 설명", lines)
+        self.assertIn("- 지켜보기: **3** W1 · **4** W2", lines)
+
+    def test_empty_category_and_section_are_left_out(self):
+        text = self.view([entry("m", ["docs"])])["text"]
+        self.assertNotIn("### 깔 것", text)
+        self.assertNotIn("**기획·설계**", text)
+
+    def test_installed_line_not_numbered(self):
+        view = self.view([plugin("i", ["docs"]), plugin("p", ["docs"])], installed={"i@market"})
+        self.assertIn("- 설치됨: I", view["text"].splitlines())
+        self.assertEqual((view["numbers"], view["installed"]), (["p"], ["i"]))
+
+    def test_declinable(self):
+        state = empty_state()
+        state["decisions"] = {"pw": "accepted", "acc": "accepted"}
+        state["seen"] = {"pw": "watch", "acc": "recommended"}
+        entries = [
+            entry("r", ["docs"]), entry("t", ["docs"], "try"), entry("w", ["docs"], "watch"),
+            plugin("pw", ["docs"], "watch"), entry("acc", ["docs"]),
+        ]
+        view = self.view(entries, state=state, installed=set(), show_all=True)
+        self.assertEqual(sorted(view["numbers"]), ["acc", "pw", "r", "t", "w"])
+        self.assertEqual(sorted(view["declinable"]), ["pw", "r", "t"])
+
+    def test_notes(self):
+        state = empty_state()
+        state["decisions"] = {"a": "accepted", "d": "declined", "p": "accepted"}
+        state["seen"] = {"a": "recommended", "d": "recommended", "p": "recommended", "u": "watch"}
+        entries = [entry("a", ["docs"]), entry("d", ["docs"]), plugin("p", ["docs"]), entry("u", ["docs"], "try")]
+        text = self.view(entries, state=state, installed=set(), show_all=True)["text"]
+        for name, note in (
+            ("A", "(지난번에 고름)"),
+            ("D", "(지난번에 거절함)"),
+            ("P", "(지난번에 골랐는데 아직 안 깔림)"),
+            ("U", "(새로 올라감)"),
+        ):
+            [line] = [l for l in text.splitlines() if f" {name} — " in l]
+            self.assertTrue(line.endswith(note), line)
+
+    def test_nothing_to_ask_gives_empty_text(self):
+        state = empty_state()
+        state["seen"] = {"a": "recommended"}
+        view = self.view([entry("a", ["docs"]), plugin("i", ["docs"])], state=state, installed={"i@market"})
+        self.assertEqual((view["text"], view["numbers"], view["installed"]), ("", [], ["i"]))
+
+    def test_long_text_shows_try_as_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            categories, entries, errors = catalog._load(full_catalog(Path(tmp) / "catalog", rest="try"))
+        self.assertEqual(errors, [])
+        every = [c["id"] for c in categories if c["group"] == "project"]
+        view = setup.render(build_recommendations(entries, categories, every, empty_state(), None, False))
+        self.assertIn("- 써 볼 만함: **", view["text"])
+        self.assertNotIn("써 볼 만함 · ", view["text"])
+        self.assertEqual(len(view["numbers"]), 12 * len(CATEGORIES))
+        numbers = [int(n) for n in re.findall(r"\*\*(\d+)\*\*", view["text"])]
+        self.assertEqual(numbers, list(range(1, 12 * len(CATEGORIES) + 1)))
 
 
 class StateTest(unittest.TestCase):
@@ -397,6 +493,9 @@ class CommandLineTest(unittest.TestCase):
         code, out = self.run_main("recommend", "--project", self.project, "--no-installed-check")
         self.assertEqual(code, 0)
         result = json.loads(out)
+        self.assertEqual(
+            set(result), {"previous_categories", "chosen", "warnings", "text", "numbers", "declinable", "installed"}
+        )
         self.assertEqual(result["chosen"], ["docs"])
         self.assertEqual(result["previous_categories"], ["docs"])
         self.assertEqual(result["warnings"], [])
@@ -405,7 +504,7 @@ class CommandLineTest(unittest.TestCase):
         code, out = self.run_main("recommend", "--project", self.project, "--categories", "")
         self.assertEqual(code, 0)
         result = json.loads(out)
-        self.assertEqual([c["id"] for c in result["categories"]], COMMON)
+        self.assertEqual(result["chosen"], [])
         self.assertEqual(len(result["warnings"]), 1)
 
     def test_recommend_output_for_all_categories_fits(self):
@@ -413,60 +512,20 @@ class CommandLineTest(unittest.TestCase):
         code, out = self.run_main("recommend", "--project", self.project, "--categories", every, "--no-installed-check")
         self.assertEqual(code, 0)
         self.assertLess(len(out), 30000)
-        result = json.loads(out)
-        for category in result["categories"]:
-            for item in category["recommended"] + category["watch"]:
-                self.assertNotIn("install", item)
+        self.assertTrue(json.loads(out)["numbers"])
 
     def run_catalog(self, folder, *args):
         return self.run_main("--catalog", folder, "recommend", "--project", self.project, "--no-installed-check", *args)
 
-    def test_expand_returns_watch_with_summary(self):
-        folder = write_catalog(self.project / "catalog", [
-            entry("a", ["web"]), entry("w1", ["web"], "watch"), entry("w2", ["web"], "watch"),
-            entry("d", ["docs"], "watch"),
-        ])
-        code, out = self.run_catalog(folder, "--categories", "web,docs", "--expand", "web")
-        self.assertEqual(code, 0)
-        result = json.loads(out)
-        self.assertEqual(result["category"], {"id": "web", "name": next(c["name"] for c in CATEGORIES if c["id"] == "web")})
-        self.assertEqual([i["id"] for i in result["watch"]], ["w1", "w2"])
-        for item in result["watch"]:
-            self.assertIn("summary", item)
-            self.assertIn("name", item)
-
-    def test_expand_uses_same_placement(self):
-        folder = write_catalog(self.project / "catalog", [entry("x", ["web", "planning"], "watch")])
-        _, out = self.run_catalog(folder, "--categories", "web", "--expand", "web")
-        self.assertEqual([i["id"] for i in json.loads(out)["watch"]], ["x"])
-        _, out = self.run_catalog(folder, "--categories", "web", "--expand", "planning")
-        self.assertEqual(json.loads(out)["watch"], [])
-        _, out = self.run_catalog(folder, "--categories", "docs", "--expand", "planning")
-        self.assertEqual([i["id"] for i in json.loads(out)["watch"]], ["x"])
-
-    def test_expand_unknown_category_fails(self):
-        for wanted in ("web", "nope"):
-            with self.subTest(wanted=wanted):
-                code, out = self.run_main(
-                    "recommend", "--project", self.project, "--categories", "docs", "--no-installed-check",
-                    "--expand", wanted,
-                )
-                self.assertEqual(code, 1)
-                self.assertIn("docs", out)
-                self.assertIn(wanted, out)
-
     def test_recommend_output_fits_at_full_caps(self):
-        folder = full_catalog(self.project / "catalog")
-        every = ",".join(c["id"] for c in CATEGORIES if c["group"] == "project")
-        code, out = self.run_catalog(folder, "--categories", every)
-        self.assertEqual(code, 0, out)
-        self.assertLess(len(out), 30000)
-        self.assertEqual(sum(len(c["watch"]) for c in json.loads(out)["categories"]), 9 * len(CATEGORIES))
-        for c in CATEGORIES:
-            code, out = self.run_catalog(folder, "--categories", every, "--expand", c["id"])
-            self.assertEqual(code, 0, out)
-            self.assertLess(len(out), 30000)
-            self.assertEqual(len(json.loads(out)["watch"]), 9)
+        for rest in ("watch", "try"):
+            with self.subTest(rest=rest):
+                folder = full_catalog(self.project / f"catalog-{rest}", rest=rest)
+                every = ",".join(c["id"] for c in CATEGORIES if c["group"] == "project")
+                code, out = self.run_catalog(folder, "--categories", every)
+                self.assertEqual(code, 0, out)
+                self.assertLess(len(out), 30000)
+                self.assertEqual(len(json.loads(out)["numbers"]), 12 * len(CATEGORIES))
 
     def test_record_cli_accepts_empty_lists(self):
         code, out = self.run_main(

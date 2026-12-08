@@ -1,6 +1,6 @@
 ---
 id: oh-my-claudecode
-name: oh-my-claudecode (OMC)
+name: oh-my-claudecode (역할별 에이전트와 팀 절차를 한꺼번에 얹는 묶음)
 kind: plugin
 categories: [teams]
 verdict: watch
