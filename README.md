@@ -266,7 +266,7 @@ reports/                           조사 보고서와, 어디까지 봤는지 �
 tests/                             스크립트 테스트
 ```
 
-플러그인을 깔면 `plugins/toolkit/` 폴더만 받아 간다. 설명 파일 쓰는 법은 [WRITING.md](plugins/toolkit/catalog/WRITING.md), 조사하는 법은 [RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md)에 있다.
+플러그인을 깔면 `plugins/toolkit/` 폴더만 받아 간다. 명령과 스크립트가 안에서 어떻게 돌아가는지는 [ARCHITECTURE.md](ARCHITECTURE.md)에 있다. 설명 파일 쓰는 법은 [WRITING.md](plugins/toolkit/catalog/WRITING.md), 조사하는 법은 [RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md)에 있다.
 
 ### 고친 뒤 확인
 

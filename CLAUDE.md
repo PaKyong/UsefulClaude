@@ -29,6 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 README.md           처음 보는 사람용 소개, 설치·업데이트·시험해 보는 법, 깐 것이 어디까지 적용되는지(설치 범위)
+ARCHITECTURE.md     안에서 어떻게 돌아가나: 목록, 명령 셋의 흐름, 스크립트, 남는 파일, 안전장치. 스크립트나 스킬 안내문을 바꾸면 같이 고친다
 .claude-plugin/      이 저장소를 마켓플레이스 usefulclaude로 등록 (marketplace.json)
 docs/               방법 정리. 주제마다 한 파일 (형식은 docs/README.md)
 docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
