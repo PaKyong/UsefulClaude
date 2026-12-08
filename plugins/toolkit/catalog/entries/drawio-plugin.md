@@ -3,6 +3,7 @@ id: drawio-plugin
 name: draw.io 플러그인 (손으로 고칠 수 있는 그림 파일 만들기)
 kind: plugin
 categories: [docs]
+signals: ["file:*.drawio"]
 verdict: try
 evidence: single
 tried: 조사만 함

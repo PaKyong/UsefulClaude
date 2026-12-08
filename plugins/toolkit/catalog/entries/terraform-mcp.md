@@ -3,6 +3,7 @@ id: terraform-mcp
 name: Terraform MCP 서버 (HashiCorp 공식)
 kind: mcp
 categories: [infra]
+signals: ["file:*.tf"]
 verdict: watch
 evidence: official
 tried: 조사만 함

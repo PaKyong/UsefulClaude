@@ -3,6 +3,7 @@ id: mlflow-skills
 name: MLflow 스킬 (mlflow 플러그인)
 kind: plugin
 categories: [ai-app]
+signals: ["package:mlflow", "file:MLproject"]
 verdict: watch
 evidence: single
 tried: 조사만 함

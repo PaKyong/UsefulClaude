@@ -3,6 +3,7 @@ id: notebook-builtin
 name: 주피터 노트북 기본 지원 (읽기, 셀 고치기, VS Code에서 셀 실행)
 kind: method
 categories: [data-ml]
+signals: ["file:*.ipynb"]
 verdict: recommended
 evidence: official
 tried: 조사만 함

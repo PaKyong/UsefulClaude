@@ -3,6 +3,7 @@ id: sentry-plugin
 name: Sentry 플러그인 (운영 오류를 클로드가 직접 보기)
 kind: plugin
 categories: [infra]
+signals: ["package:@sentry/*", "package:sentry-sdk", "package:sentry_flutter"]
 verdict: try
 evidence: official
 tried: 조사만 함

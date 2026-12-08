@@ -3,6 +3,7 @@ id: deepeval-skills
 name: DeepEval 스킬 (deepeval 플러그인)
 kind: plugin
 categories: [ai-app]
+signals: ["package:deepeval"]
 verdict: watch
 evidence: single
 tried: 조사만 함

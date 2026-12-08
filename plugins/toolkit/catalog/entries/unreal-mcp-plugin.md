@@ -3,6 +3,7 @@ id: unreal-mcp-plugin
 name: Unreal Engine Skills for Claude Code (언리얼 에디터 연결)
 kind: plugin
 categories: [game]
+signals: ["file:*.uproject"]
 verdict: watch
 evidence: official
 tried: 조사만 함

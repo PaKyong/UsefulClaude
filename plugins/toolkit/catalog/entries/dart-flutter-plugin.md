@@ -3,6 +3,7 @@ id: dart-flutter-plugin
 name: dart-flutter (Flutter 팀이 만든 플러그인)
 kind: plugin
 categories: [app]
+signals: ["file:pubspec.yaml"]
 verdict: try
 evidence: single
 tried: 조사만 함

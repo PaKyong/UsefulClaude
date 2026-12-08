@@ -3,6 +3,7 @@ id: supabase-plugin
 name: Supabase 플러그인 (데이터베이스를 말로 다루기)
 kind: plugin
 categories: [web]
+signals: ["package:@supabase/*", "package:supabase", "package:supabase_flutter", "file:supabase/config.toml"]
 verdict: watch
 evidence: multiple
 tried: 조사만 함

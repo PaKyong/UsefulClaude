@@ -3,6 +3,7 @@ id: blender-mcp
 name: MCP for Blender (블렌더 연결, 옛 이름 blender-mcp)
 kind: mcp
 categories: [game]
+signals: ["file:*.blend"]
 verdict: watch
 evidence: single
 tried: 조사만 함

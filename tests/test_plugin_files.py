@@ -66,10 +66,12 @@ class PluginFilesTest(unittest.TestCase):
 
 
 class SkillFilesTest(unittest.TestCase):
-    def test_setup_skill_is_user_only_and_allows_only_recommend(self):
+    def test_setup_skill_is_user_only_and_allows_only_read_only_commands(self):
         path = SKILLS / "setup" / "SKILL.md"
         self.assertIn("disable-model-invocation: true", frontmatter(path))
-        self.assertEqual(allowed_tools(path), ['Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/setup.py" recommend *)'])
+        self.assertEqual(allowed_tools(path), [
+            f'Bash(python3 "${{CLAUDE_PLUGIN_ROOT}}/scripts/setup.py" {command} *)' for command in ("scan", "recommend")
+        ])
 
     def test_ask_skill_allows_only_read_only_commands(self):
         path = SKILLS / "ask" / "SKILL.md"

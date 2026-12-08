@@ -3,6 +3,7 @@ id: huggingface-skills
 name: Hugging Face 스킬 (huggingface-skills)
 kind: plugin
 categories: [data-ml]
+signals: ["package:huggingface-hub", "package:transformers", "package:@huggingface/*"]
 verdict: watch
 evidence: single
 tried: 조사만 함
