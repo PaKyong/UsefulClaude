@@ -2,18 +2,22 @@
 """세팅 명령(/toolkit:setup)이 부르는 스크립트. 판단이 필요 없는 일만 한다.
 
 - scan:      프로젝트를 훑어 분야 근거, 이 프로젝트가 쓰는 것, 요약을 JSON으로 찍는다(읽기만 함)
-- recommend: 고른 분야와 공통 분야의 목록 글과 번호표를 JSON으로 찍는다(읽기만 함). 목록 글은 render가 그린다.
-             스스로 훑어보고, 단서가 맞은 항목은 맨 위 "이 프로젝트가 쓰는 것"에 모은다
+- recommend: 고른 분야와 공통 분야의 깔 것 목록 글과 번호표를 JSON으로 찍는다(읽기만 함). 목록 글은 render가 그린다.
+             스스로 훑어보고, 단서가 맞은 항목은 맨 위 "이 프로젝트가 쓰는 것"에 모은다.
+             방법(깔 것 없이 따라 하는 것)은 목록에 넣지 않고, 끝날 때 쓰는 안내 문서로 보낸다(guide_methods)
 - details:   고른 항목의 까는 법을 JSON으로 찍는다(읽기만 함)
-- record:    고른 것과 고르지 않은 것을 <프로젝트>/.claude/toolkit-setup.json에 적는다
+- record:    고른 것과 고르지 않은 것을 <프로젝트>/.claude/toolkit-setup.json에 적고,
+             고른 도구와 방법 쓰는 법을 모은 안내 문서 <프로젝트>/.claude/toolkit-guide.md를 새로 쓴다
 
 파이썬 기본 기능만 쓴다.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
@@ -36,6 +40,8 @@ INSTALL_PATTERN = re.compile(r"(?:claude plugin install|/plugin install)\s+(\S+)
 SINGLE_COMMAND = re.compile(
     rf"(?:클로드 안에서 )?(?:claude plugin install|/plugin install) (?P<id>{NAME}@{NAME})[.,]?"
 )
+# 글로 적힌 까는 법 속의 터미널 설치 명령. 이 프로젝트에만 깔 것을 권하는 항목이면 뒤에 --scope project를 붙인다
+TERMINAL_INSTALL = re.compile(rf"(claude plugin install {NAME}@{NAME})")
 CHECK_FAILED = "설치 여부를 확인하지 못했다. '설치됨' 표시가 없다"
 # 목록 글이 이 길이를 넘으면 차례로 줄인다(SHRINK_STEPS). 분야가 다 찬 목록으로 모든 분야를 고르고
 # 모든 항목에 단서가 맞아도 출력(목록 글 + 번호표)이 한도(3만 자) 안에 들게 하는 길이다
@@ -50,7 +56,13 @@ CLUE_LIMIT = 40
 MATCH_LIMIT = 30
 MATCHED_TITLE = "### 이 프로젝트가 쓰는 것"
 TOOLS_TITLE = "### 깔 것 (플러그인·스킬·MCP 도구)"
-METHODS_TITLE = "### 방법 (깔 것 없이 따라 하기)"
+# 세팅이 끝날 때 쓰는 안내 문서. 고른 도구와 방법 쓰는 법을 모은다
+GUIDE_FILE = Path(".claude/toolkit-guide.md")
+GUIDE_LINE = "깔 것 없이 쓰는 법 {n}개는 끝날 때 `.claude/toolkit-guide.md`에 모아 드려요."
+# 안내 문서에 넣는 방법의 등급
+GUIDE_GRADES = ("recommended", "try")
+# 설정 틀의 install 글에는 이 저장소 안의 경로가 있어 사용자 프로젝트에서는 맞지 않는다. 안내 문서에는 이것을 쓴다
+TEMPLATE_INSTALL = "`/toolkit:setup`에서 고르면 묻기·금지 규칙은 확인받고 넣고, 허용 목록은 직접 실행할 명령을 보여 준다"
 NOTES = {
     "upgraded": " (새로 올라감)",
     "pending": " (지난번에 골랐는데 아직 안 깔림)",
@@ -124,6 +136,15 @@ def installed_plugins(project: Path, runner=subprocess.run) -> set[str] | None:
 
 def _by_id(entries: list[dict]) -> dict[str, dict]:
     return {e["id"]: e for e in entries}
+
+
+def is_method(e: dict) -> bool:
+    """깔 것 없이 따라 하는 방법인가. 방법은 세팅 목록에 나오지 않고 안내 문서로 간다."""
+    return e.get("kind") == "method"
+
+
+def _grade_then_name(e: dict) -> tuple:
+    return (-catalog.VERDICT_RANK.get(e.get("verdict"), -1), str(e.get("name", "")).lower())
 
 
 def details(entries: list[dict], ids: list[str]) -> list[dict]:
@@ -239,6 +260,198 @@ def category_clues(categories: list[dict], found: dict) -> list[dict]:
     return rows
 
 
+def _home(e: dict) -> str | None:
+    """설명 파일의 첫째 출처(본거지). 없으면 None."""
+    sources = e.get("sources")
+    return sources[0] if isinstance(sources, list) and sources else None
+
+
+def _guide_item(e: dict, state: dict) -> dict:
+    seen = state.get("seen") or {}
+    return {
+        "id": e["id"],
+        "name": e.get("name"),
+        "verdict": e.get("verdict"),
+        "summary": e.get("summary"),
+        "start": e.get("start"),
+        "home": _home(e),
+        # 지난 기록이 있을 때만 "새로 들어옴"을 가린다. 처음 세팅이면 모두 처음 보는 것이라 붙이지 않는다
+        "new": bool(seen) and e["id"] not in seen,
+    }
+
+
+def guide_methods(
+    entries: list[dict],
+    categories: list[dict],
+    chosen: list[str],
+    state: dict,
+    matched: dict[str, list[str]] | None,
+) -> dict:
+    """안내 문서에 넣을 방법. 추천·써 볼 만함만.
+
+    matched: 단서가 맞은 방법(분야 상관없이). 여기 든 것은 분야 칸에 다시 넣지 않는다.
+    categories: 고른 분야와 공통 분야 차례로, 넣을 방법이 있는 분야만. 한 방법은 처음 걸리는 분야 하나에만.
+    watch: 그 분야들에 놓인 지켜보기 방법의 이름(넣지 않았다고 알리는 데 쓴다).
+    """
+    order = _ordered_categories(categories, chosen)
+    methods = [e for e in entries if is_method(e)]
+    known = _by_id(methods)
+    hit = [known[i] for i in (matched or {}) if i in known and known[i].get("verdict") in GUIDE_GRADES]
+    hit.sort(key=_grade_then_name)
+    hit_ids = {e["id"] for e in hit}
+    placed = _placed([e for e in methods if e["id"] not in hit_ids], order)
+    shown, watch = [], []
+    for c in order:
+        rows = placed[c["id"]]
+        good = sorted((e for e in rows if e.get("verdict") in GUIDE_GRADES), key=_grade_then_name)
+        if good:
+            shown.append({"id": c["id"], "name": c["name"], "items": [_guide_item(e, state) for e in good]})
+        names = sorted((e for e in rows if e.get("verdict") == "watch"), key=lambda e: str(e.get("name", "")).lower())
+        watch += [e.get("name") for e in names]
+    return {
+        "matched": [{**_guide_item(e, state), "clues": _clues(matched[e["id"]])} for e in hit],
+        "categories": shown,
+        "watch": watch,
+    }
+
+
+def _install_line(e: dict) -> str:
+    command = install_command(e)
+    if command:
+        return f"`{command}`"
+    if e.get("kind") == "template":
+        return TEMPLATE_INSTALL
+    text = str(e.get("install") or "")
+    # 세팅 마무리(SKILL.md 7단계)가 같은 글을 옮길 때와 같게 한다
+    if e.get("scope") == "project" and "--scope" not in text:
+        scoped = TERMINAL_INSTALL.sub(r"\1 --scope project", text)
+        if scoped != text:
+            return scoped
+        if "/plugin install" in text:
+            return text + " (이 프로젝트에만 까는 것을 권한다)"
+    return text
+
+
+def guide_tools(entries: list[dict], state: dict, accepted: list[str], declined: list[str] = ()) -> list[dict]:
+    """안내 문서의 "고른 도구". 이번에 고른 것과 지난 기록에 고름으로 적힌 것(방법과 비추천은 빼고).
+
+    지난번에 골랐어도 이번에 거절한 것(declined)은 뺀다. 깔렸는지는 컴퓨터마다 다르므로 적지 않는다.
+    """
+    known = _by_id(entries)
+    dropped = set(declined)
+    before = [i for i, d in (state.get("decisions") or {}).items() if d == "accepted" and i not in dropped]
+    picked: dict[str, dict] = {}
+    for i in list(accepted) + before:
+        e = known.get(i)
+        if e is None or is_method(e) or e.get("verdict") == "rejected":
+            continue
+        picked.setdefault(i, e)
+    return [
+        {
+            "id": e["id"],
+            "name": e.get("name"),
+            "kind": e.get("kind"),
+            "verdict": e.get("verdict"),
+            "summary": e.get("summary"),
+            "start": e.get("start"),
+            "install": _install_line(e),
+            "home": _home(e),
+        }
+        for e in sorted(picked.values(), key=_grade_then_name)
+    ]
+
+
+def _guide_method_lines(item: dict) -> list[str]:
+    clues = item.get("clues")
+    used = f" (쓰는 것: {', '.join(f'`{c}`' for c in clues)})" if clues else ""
+    new = " (새로 들어옴)" if item.get("new") else ""
+    lines = [f"- **{item['name']}** · {catalog.VERDICTS[item['verdict']]} — {item['summary']}{used}{new}"]
+    if item.get("start"):
+        lines.append(f"  - 시작: {item['start']}")
+    if item.get("home"):
+        lines.append(f"  - 본거지: {item['home']}")
+    return lines
+
+
+def guide(
+    entries: list[dict],
+    categories: list[dict],
+    chosen: list[str],
+    state: dict,
+    accepted: list[str],
+    matched: dict[str, list[str]] | None,
+    today: str,
+    declined: list[str] = (),
+) -> dict:
+    """안내 문서 글(마크다운)과 담은 수. {"text", "tools", "methods"}.
+
+    state는 이번 기록 전의 것이다("새로 들어옴"을 가리려고). 그래서 이번 고름(accepted)과 거절(declined)을 따로 받는다.
+    """
+    order = _ordered_categories(categories, chosen)
+    tools = guide_tools(entries, state, accepted, declined)
+    methods = guide_methods(entries, categories, chosen, state, matched)
+    picked = ", ".join(c["name"] for c in order if c["group"] == "project") or "없음"
+    common = ", ".join(c["name"] for c in order if c["group"] == "common")
+    lines = [
+        "# 이 프로젝트의 클로드 코드 안내",
+        "",
+        f"`/toolkit:setup`이 {today}에 썼다. 세팅을 다시 실행하면 통째로 새로 쓰므로, 고쳐 쓴 내용은 사라진다.",
+        "",
+        f"고른 분야: {picked}. 늘 같이 보는 분야: {common}.",
+        "",
+        "항목마다 더 알고 싶으면 `/toolkit:ask 이름`으로 물어본다.",
+        "",
+        f"## 고른 도구 ({len(tools)}개)",
+        "",
+    ]
+    if tools:
+        lines += ["이미 깔았으면 까는 법은 건너뛴다.", ""]
+    else:
+        lines += ["고른 도구가 없다.", ""]
+    for t in tools:
+        lines += [f"### {t['name']} · {catalog.KINDS.get(t['kind'], t['kind'])} · {catalog.VERDICTS[t['verdict']]}", "",
+                  str(t["summary"]), ""]
+        if t["start"]:
+            lines.append(f"- 시작: {t['start']}")
+        lines.append(f"- 까는 법: {t['install']}")
+        if t["home"]:
+            lines.append(f"- 본거지: {t['home']}")
+        lines.append("")
+    count = len(methods["matched"]) + sum(len(c["items"]) for c in methods["categories"])
+    lines += [f"## 깔 것 없이 쓰는 법 ({count}개)", ""]
+    if not count:
+        lines += ["넣을 방법이 없다.", ""]
+    sections = [("이 프로젝트에 맞는 것", methods["matched"])] if methods["matched"] else []
+    sections += [(c["name"], c["items"]) for c in methods["categories"]]
+    for title, items in sections:
+        lines += [f"### {title}", ""]
+        for item in items:
+            lines += _guide_method_lines(item)
+        lines.append("")
+    if methods["watch"]:
+        lines += [f"지켜보기인 방법 {len(methods['watch'])}개는 넣지 않았다: {', '.join(map(str, methods['watch']))}", ""]
+    return {"text": "\n".join(lines).rstrip("\n") + "\n", "tools": len(tools), "methods": count}
+
+
+def _write_text(path: Path, text: str) -> None:
+    """옆에 임시 파일로 다 쓴 뒤 바꿔 끼운다. 중간에 실패해도 있던 파일은 그대로 남는다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
+
+
+def write_guide(project: Path, text: str) -> Path:
+    path = Path(project) / GUIDE_FILE
+    _write_text(path, text)
+    return path
+
+
 def _status(e: dict, state: dict, installed: bool | None, show_all: bool, matched: bool = False) -> tuple[str, bool]:
     """(상태, 물을지). matched는 "이 프로젝트가 쓰는 것" 칸의 항목이다.
 
@@ -287,11 +500,14 @@ def build_recommendations(
     show_all: bool,
     matched: dict[str, list[str]] | None = None,
 ) -> dict:
-    """분야마다 추천, 써 볼 만함, 지켜보기. 사람에게 보일 글은 render가 만든다.
+    """분야마다 깔 것의 추천, 써 볼 만함, 지켜보기. 사람에게 보일 글은 render가 만든다.
 
     matched(단서가 맞은 id → 근거)의 항목은 분야 칸에서 빼고 "matched"에 모은다. 고른 분야 밖의 것도 들어간다.
+    방법은 넣지 않고, 안내 문서에 갈 방법의 수만 method_count로 센다.
     """
     order = _ordered_categories(categories, chosen)
+    methods = guide_methods(entries, categories, chosen, state, matched)
+    entries = [e for e in entries if not is_method(e)]
     known = _by_id(entries)
     rank = catalog.VERDICT_RANK
     hit = [known[i] for i in (matched or {}) if i in known and known[i].get("verdict") != "rejected"]
@@ -315,6 +531,7 @@ def build_recommendations(
         "warnings": [],
         "matched": hit_items,
         "categories": shown,
+        "method_count": len(methods["matched"]) + sum(len(c["items"]) for c in methods["categories"]),
     }
 
 
@@ -372,25 +589,21 @@ def _draw(result: dict, level: int) -> dict:
             lines += [MATCHED_TITLE, ""] + block + [""]
 
     category_names = {"watch", "try"} if level >= 1 else {"watch"}
-    for title, is_method in ((TOOLS_TITLE, False), (METHODS_TITLE, True)):
-        blocks: list[list[str]] = []
-        for c in result["categories"]:
-            pick = {
-                grade: [i for i in c[grade] if (i["kind"] == "method") == is_method]
-                for grade in ("recommended", "try", "watch")
-            }
-            block = grade_lines(pick, category_names, matched=False)
-            done = [i for grade in ("recommended", "try", "watch") for i in pick[grade] if i["status"] == "installed"]
-            if done and not is_method:
-                installed += [i["id"] for i in done]
-                block.append("- 설치됨: " + ", ".join(str(i["name"]) for i in done))
-            if block:
-                blocks.append([f"**{c['name']}**"] + block)
-        if blocks:
-            lines.append(title)
-            for block in blocks:
-                lines += [""] + block
-            lines.append("")
+    blocks: list[list[str]] = []
+    for c in result["categories"]:
+        pick = {grade: c[grade] for grade in ("recommended", "try", "watch")}
+        block = grade_lines(pick, category_names, matched=False)
+        done = [i for grade in ("recommended", "try", "watch") for i in pick[grade] if i["status"] == "installed"]
+        if done:
+            installed += [i["id"] for i in done]
+            block.append("- 설치됨: " + ", ".join(str(i["name"]) for i in done))
+        if block:
+            blocks.append([f"**{c['name']}**"] + block)
+    if blocks:
+        lines.append(TOOLS_TITLE)
+        for block in blocks:
+            lines += [""] + block
+        lines.append("")
     text = "\n".join(lines).strip() if numbers else ""
     return {"text": text, "numbers": numbers, "declinable": declinable, "installed": installed}
 
@@ -401,15 +614,19 @@ def render(result: dict) -> dict:
     번호 n은 numbers[n-1]. declinable은 보여 줬는데 안 고르면 거절로 적을 것, installed는 "설치됨"에 쓴 것.
     "이 프로젝트가 쓰는 것"이 맨 위에 오고 번호도 먼저 받는다.
     글이 TEXT_LIMIT를 넘으면 SHRINK_STEPS의 차례로 줄인다(번호는 같다).
+    물을 것이 있고 안내 문서에 갈 방법이 있으면 맨 끝에 GUIDE_LINE을 붙인다.
     """
     for level in range(SHRINK_STEPS + 1):
         view = _draw(result, level)
         if len(view["text"]) <= TEXT_LIMIT:
             break
+    count = result.get("method_count", 0)
+    if view["text"] and count:
+        view["text"] += "\n\n" + GUIDE_LINE.format(n=count)
     return view
 
 
-def record(
+def next_state(
     project: Path,
     entries: list[dict],
     categories: list[dict],
@@ -418,9 +635,10 @@ def record(
     declined: list[str],
     today: str,
     matched: dict[str, list[str]] | None = None,
-) -> Path:
-    """고른 것과 고르지 않은 것을 지난 선택 파일에 더한다. 깨진 파일은 덮어쓰지 않는다.
+) -> tuple[Path, dict]:
+    """이번 고름을 더한 새 기록과 그 파일 자리. 아무것도 쓰지 않는다.
 
+    입력이 틀렸거나 지난 선택 파일이 깨졌으면 SetupError로 멈춘다(깨진 파일은 덮어쓰지 않는다).
     matched(단서가 맞은 항목)는 고른 분야 밖의 것이라도 "봤음"과 matched_shown에 적는다.
     """
     order = _ordered_categories(categories, chosen)
@@ -441,22 +659,42 @@ def record(
         state = empty_state()
 
     state["categories"] = [c["id"] for c in order if c["group"] == "project"]
+    # 방법은 고르거나 거절하는 대상이 아니므로 적지 않는다
     for i in accepted:
-        state["decisions"][i] = "accepted"
+        if not is_method(known[i]):
+            state["decisions"][i] = "accepted"
     for i in declined:
-        state["decisions"][i] = "declined"
+        if not is_method(known[i]):
+            state["decisions"][i] = "declined"
     for rows in _placed(entries, order).values():
         for e in rows:
             state["seen"][e["id"]] = e.get("verdict")
     for i in matched or {}:
         if i in known and known[i].get("verdict") != "rejected":
             state["seen"][i] = known[i].get("verdict")
-            if i not in state["matched_shown"]:
+            if not is_method(known[i]) and i not in state["matched_shown"]:
                 state["matched_shown"].append(i)
     state["updated"] = today
+    return path, state
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+def write_state(path: Path, state: dict) -> None:
+    _write_text(path, json.dumps(state, indent=2, ensure_ascii=False) + "\n")
+
+
+def record(
+    project: Path,
+    entries: list[dict],
+    categories: list[dict],
+    chosen: list[str],
+    accepted: list[str],
+    declined: list[str],
+    today: str,
+    matched: dict[str, list[str]] | None = None,
+) -> Path:
+    """고른 것과 고르지 않은 것을 지난 선택 파일에 더한다. 깨진 파일은 덮어쓰지 않는다."""
+    path, state = next_state(project, entries, categories, chosen, accepted, declined, today, matched)
+    write_state(path, state)
     return path
 
 
@@ -511,11 +749,30 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
 
         if args.command == "record":
             today = datetime.date.today().isoformat()
-            path = record(
-                args.project, entries, categories, _ids(args.categories), _ids(args.accepted), _ids(args.declined), today,
-                matched,
-            )
-            _print({"written": str(path)})
+            chosen, accepted, declined = _ids(args.categories), _ids(args.accepted), _ids(args.declined)
+            # 입력이 틀렸거나 상태 파일이 깨졌으면 여기서 멈추고 아무것도 쓰지 않는다
+            path, state = next_state(args.project, entries, categories, chosen, accepted, declined, today, matched)
+            # 안내 문서는 이번 기록 전의 상태로 그린다("새로 들어옴")
+            before, _ = load_state(args.project)
+            made = guide(entries, categories, chosen, before, accepted, matched, today, declined)
+            # 문서를 먼저 쓴다. 문서에서 실패하면 기록도 남지 않아 그대로 다시 실행하면 되고,
+            # 기록에서 실패해도 다시 실행하면 같은 문서가 다시 써진다
+            guide_path = Path(args.project) / GUIDE_FILE
+            try:
+                written = write_guide(args.project, made["text"])
+            except OSError as error:
+                raise SetupError(
+                    f"안내 문서({guide_path})를 쓰지 못해 고른 것도 적지 않았다: {error}. "
+                    "그 자리에 쓸 수 있게 고친 뒤 기록 단계를 다시 실행한다"
+                )
+            try:
+                write_state(path, state)
+            except OSError as error:
+                raise SetupError(
+                    f"안내 문서는 썼지만 고른 것을 {path}에 적지 못했다: {error}. "
+                    "그 자리에 쓸 수 있게 고친 뒤 기록 단계를 다시 실행한다"
+                )
+            _print({"written": str(path), "guide": str(written), "tools": made["tools"], "methods": made["methods"]})
             return 0
 
         warnings: list[str] = []
@@ -558,6 +815,7 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
             "chosen": result["chosen"],
             "warnings": warnings,
             **render(result),
+            "method_count": result["method_count"],
         })
         return 0
     except SetupError as error:

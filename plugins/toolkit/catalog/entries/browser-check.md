@@ -6,6 +6,7 @@ categories: [web, game]
 verdict: recommended
 evidence: official
 summary: 웹 화면을 고친 뒤 클로드가 직접 페이지를 열어 눌러 보고 화면을 찍어 확인하게 하는 방법. 데스크톱 앱의 브라우저 창, 크롬 연결, /verify 명령이 기본으로 들어 있다
+start: 화면을 고친 뒤 "localhost:3000을 열어 로그인 폼에 틀린 이메일을 넣고 오류 문구가 나오는지 확인해, 화면도 찍어 줘"라고 말한다. 터미널만 쓰면 `/verify`를 친다
 sources:
   - https://code.claude.com/docs/en/desktop.md
   - https://code.claude.com/docs/en/chrome.md

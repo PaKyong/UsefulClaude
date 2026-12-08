@@ -6,6 +6,7 @@ categories: [claude-config]
 verdict: try
 evidence: multiple
 summary: 채팅에 매번 붙여 넣던 절차나 지시를 파일 하나(SKILL.md)로 저장해 두고 /이름으로 부르거나 클로드가 알아서 꺼내 쓰게 하는 기본 기능. 스킬을 만들고 시험해 주는 공식 플러그인 skill-creator도 함께 다룬다
+start: 같은 절차를 또 붙여 넣고 있다면, 그 절차를 `.claude/skills/이름/SKILL.md`에 적고 `/이름`으로 불러 본다
 sources:
   - https://code.claude.com/docs/en/skills.md
   - https://code.claude.com/docs/en/features-overview.md

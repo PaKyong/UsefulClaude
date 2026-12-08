@@ -6,6 +6,7 @@ categories: [security, infra]
 verdict: recommended
 evidence: official
 summary: 클로드가 실행하는 터미널 명령이 프로젝트 폴더 밖에 쓰지 못하게 하고, 허락하지 않은 사이트로 가는 접속을 걸러 내도록 운영체제 수준에서 울타리를 치는 기본 기능
+start: 세션 안에서 `/sandbox`를 치고 방식(자동 허용 또는 일반)을 고른다. 리눅스에서는 그 전에 bubblewrap과 socat을 깔아 둬야 한다
 sources:
   - https://code.claude.com/docs/en/sandboxing.md
   - https://code.claude.com/docs/en/sandbox-environments.md

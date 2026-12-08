@@ -6,6 +6,7 @@ categories: [claude-config]
 verdict: recommended
 evidence: official
 summary: 세션마다 클로드가 읽는 프로젝트 안내문(CLAUDE.md)에 코드만 봐서는 알 수 없는 것만 200줄 안쪽으로 적고, 나머지는 규칙 파일·스킬·훅으로 옮기는 방법
+start: 프로젝트에서 `/init`을 쳐서 첫 판을 만들고, 읽어 보면서 코드만 봐서는 알 수 없는 줄만 남기고 지운다
 sources:
   - https://code.claude.com/docs/en/memory.md
   - https://code.claude.com/docs/en/best-practices.md

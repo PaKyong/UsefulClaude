@@ -6,6 +6,7 @@ categories: [quality]
 verdict: recommended
 evidence: official
 summary: 클로드가 "다 됐다"고 말하기 전에 테스트처럼 통과와 실패가 갈리는 검사를 스스로 돌리게 하고, 꼭 지킬 것은 자동 실행 규칙(훅)으로 강제하는 방법
+start: `CLAUDE.md`에 검사 명령을 한 줄 적는다. 예: "코드를 고친 뒤에는 `python3 -m pytest tests/`를 돌리고, 돌린 명령과 출력 끝부분을 보여 준다"
 sources:
   - https://code.claude.com/docs/en/best-practices.md
   - https://code.claude.com/docs/en/hooks-guide.md

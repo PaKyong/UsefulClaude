@@ -6,6 +6,7 @@ categories: [planning]
 verdict: recommended
 evidence: official
 summary: 무엇을 만들지 아직 흐릿할 때 클로드에게 "나를 인터뷰해서 요구사항 문서를 써 달라"고 시키고, 그 문서를 들고 새 세션에서 만들게 하는 방법
+start: 만들 것을 한두 문장으로 말하고 "요구사항 문서를 쓸 수 있을 때까지 나를 인터뷰하고, 다 되면 SPEC.md에 써 줘"라고 한다. 문서가 생기면 새 세션에서 그 파일을 보고 만들게 한다
 sources:
   - https://code.claude.com/docs/en/best-practices.md
   - https://velvetshark.com/stop-prompting-claude-code-let-it-interview-you

@@ -6,6 +6,7 @@ categories: [git]
 verdict: try
 evidence: official
 summary: 세션마다 저장소의 복사본 폴더(git worktree)를 따로 줘서 서로 파일을 덮어쓰지 않게 하고, 세션을 뒤에서 돌려 놓고 한 화면에서 살피는 방법
+start: `claude --worktree feature-auth`처럼 이름을 붙여 띄우고, 다른 일은 다른 터미널에서 다른 이름으로 또 띄운다
 sources:
   - https://code.claude.com/docs/en/worktrees.md
   - https://code.claude.com/docs/en/agent-view.md

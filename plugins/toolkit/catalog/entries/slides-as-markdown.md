@@ -7,6 +7,7 @@ signals: ["package:@marp-team/marp-cli", "package:@slidev/cli"]
 verdict: try
 evidence: multiple
 summary: 발표 자료를 글 파일(마크다운) 하나로 클로드에게 쓰게 하고, Marp나 Slidev 같은 무료 도구로 PDF·파워포인트·웹 페이지로 바꾸는 방법. 저장소에서 고친 내역을 볼 수 있다
+start: 클로드에게 "notebooks의 결과로 10장짜리 Marp 발표 자료를 `slides/q3.md`에 써 줘"라고 하고, `marp slides/q3.md --pdf`나 `--pptx`로 바꾼다
 sources:
   - https://www.freecodecamp.org/news/how-to-use-claude-code-and-marp-to-think-through-presentations/
   - https://dev.classmethod.jp/articles/slidev-claude-code/

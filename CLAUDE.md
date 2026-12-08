@@ -36,7 +36,7 @@ docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
 plugins/toolkit/catalog/   목록. 도구나 방법 하나마다 설명 파일 하나 (entries/), 분야 14칸 (categories.json)
 plugins/toolkit/.claude-plugin/  플러그인 정보 (plugin.json, 판 번호는 적지 않음)
 plugins/toolkit/skills/    세팅 명령 /toolkit:setup (setup/SKILL.md), 물어보기 명령 /toolkit:ask (ask/SKILL.md)
-plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·화면 그리기·기록(setup.py), 세팅 명령의 프로젝트 훑어보기·단서 맞추기(scan.py), 물어보기 명령의 찾기·초안 검사·목록에 넣기(ask.py), 자동 조사의 원본 받기·비교·기준 기록(research.py)
+plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·화면 그리기·기록·안내 문서 쓰기(setup.py), 세팅 명령의 프로젝트 훑어보기·단서 맞추기(scan.py), 물어보기 명령의 찾기·초안 검사·목록에 넣기(ask.py), 자동 조사의 원본 받기·비교·기준 기록(research.py)
 .claude/skills/research/   이 저장소에서만 쓰는 조사 명령 /research (SKILL.md). 플러그인에는 들어가지 않는다
 plugins/toolkit/templates/ 가져다 쓸 설정 틀. global/은 ~/.claude/ 용, project/는 다른 프로젝트 용
 tests/              스크립트 테스트
@@ -56,7 +56,8 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 - 판단은 넷이다: 추천, 써 볼 만함, 지켜보기, 비추천. 기준은 [WRITING.md](plugins/toolkit/catalog/WRITING.md)의 "판단 네 가지"에 있다. 써 볼 만함은 2026-12-08에 더했다([설계](docs/superpowers/specs/2026-12-08-setup-try-grade-design.md)).
 - 설명 파일과 정리 글(`docs/`)에 써 봤는지는 적지 않는다. 2026-12-08에 뺐다. 거의 다 "조사만 함"이라 정보가 되지 않았고, 받은 사람에게는 목록 만든 쪽의 경험일 뿐이었다([설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)의 "고친 내용 (2026-12-08)").
 - 플러그인 `toolkit`으로 묶었다. 어느 프로젝트에서든 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 설치하는 법은 [README.md](README.md).
-  - 화면은 스크립트(`setup.py`)가 그린다: 깔 것과 방법을 나누고 번호를 붙이며, 지켜보기는 이름만 모은다.
+  - 화면은 스크립트(`setup.py`)가 그린다: 깔 것에만 번호를 붙이고, 지켜보기는 이름만 모은다.
+  - 방법(깔 것 없이 따라 하는 것)은 화면에서 고르지 않는다. 끝날 때 기록 단계(`setup.py record`)가 안내 문서 `<프로젝트>/.claude/toolkit-guide.md`에 고른 도구와 함께 모은다. 설명 파일의 시작하는 법(`start`) 칸이 거기 나오고, 추천·써 볼 만함은 꼭 적는다(2026-12-08, [설계](docs/superpowers/specs/2026-12-08-setup-methods-guide-design.md)).
   - 세팅 명령은 먼저 스크립트(`scan.py`)로 프로젝트의 파일·폴더 이름과 꾸러미 목록 파일만 훑는다. 단서(`signals`)는 두 곳에 적고 쓰임이 다르다(2026-12-08, [설계](docs/superpowers/specs/2026-12-08-setup-project-scan-design.md)).
     - 프로젝트 종류 분야(`categories.json`)의 단서: 분야 추천의 근거. 이미 파일이 있는 프로젝트면 스크립트가 단서로 후보를 내고, 클로드가 요약을 보고 더하거나 빼서 근거와 함께 추천한다.
     - 설명 파일의 단서: 맞은 항목을 목록 맨 위 "이 프로젝트가 쓰는 것"에 모은다. 단서가 있는 설명 파일은 28개다.
@@ -65,7 +66,7 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 - 조사하는 법: [plugins/toolkit/catalog/RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md). 분야마다 에이전트 하나가 조사해 쓰고, 다른 에이전트가 출처를 다시 열어 확인한다.
 - 이 저장소에서 `/research`로 자동 조사를 손으로 돌린다. 지난번 뒤로 새로 나오거나 바뀐 것을 넣거나 고치고(한 번에 새것 5개, 고치는 것 5개까지), 보고서를 써서 `research/<날짜>` 브랜치에 커밋한다. 사람이 읽고 main에 합친다. 기준(어디까지 봤는지)은 [reports/research-state.json](reports/research-state.json)이고, 첫 기준은 2026-12-04다. 2026-12-07에 처음 돌려 main에 합쳤다([보고서](reports/research-2026-12-07.md)). 지금 기준은 2026-12-07이다.
 
-앞으로 만들 것(자동 조사를 주 1회 예약 실행으로 바꾸기)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일), 2단계(14개 분야 첫 조사), 3단계(플러그인으로 묶고 세팅 명령 만들기), 4단계(물어보기 명령), 5단계 중 손으로 돌리는 조사 명령까지 했다. 그 사이 세팅 명령을 두 번 다듬었다(써 볼 만함 등급과 새 화면, 프로젝트 훑어보기). 몇 번 돌려 보고 보고서가 쓸 만하면 주 1회 예약 실행을 따로 계획한다(그때 클라우드 예약 실행이 `claude/` 브랜치에 푸시하는 것에 맞춰 브랜치 이름과 "푸시하지 않는다"를 고치고, 클라우드에서 GitHub와 웹 검색에 닿는지 확인한다).
+앞으로 만들 것(자동 조사를 주 1회 예약 실행으로 바꾸기)은 [설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)에 있다. 구현 계획은 `docs/superpowers/plans/`에 있고, 지금은 1단계(목록의 뼈대와 첫 설명 파일), 2단계(14개 분야 첫 조사), 3단계(플러그인으로 묶고 세팅 명령 만들기), 4단계(물어보기 명령), 5단계 중 손으로 돌리는 조사 명령까지 했다. 그 사이 세팅 명령을 세 번 다듬었다(써 볼 만함 등급과 새 화면, 프로젝트 훑어보기, 방법을 안내 문서로 옮기기). 몇 번 돌려 보고 보고서가 쓸 만하면 주 1회 예약 실행을 따로 계획한다(그때 클라우드 예약 실행이 `claude/` 브랜치에 푸시하는 것에 맞춰 브랜치 이름과 "푸시하지 않는다"를 고치고, 클라우드에서 GitHub와 웹 검색에 닿는지 확인한다).
 
 ## 설명 파일을 고친 뒤 실행할 것
 

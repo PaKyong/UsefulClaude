@@ -6,6 +6,7 @@ categories: [teams]
 verdict: recommended
 evidence: official
 summary: 끝났다고 볼 조건을 적어 두면, 클로드가 멈출 때마다 다른 모델이 조건을 검사해서 안 채워졌으면 계속 일하게 하는 기본 명령
+start: `/goal` 뒤에 끝났다고 볼 조건과 한도를 적는다. 예: `/goal test/auth 의 테스트가 모두 통과하고 lint가 깨끗하다. 20차례 안에 안 되면 멈춘다`
 sources:
   - https://code.claude.com/docs/en/goal.md
   - https://code.claude.com/docs/en/commands.md

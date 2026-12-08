@@ -6,6 +6,7 @@ categories: [automation]
 verdict: recommended
 evidence: official
 summary: 클로드가 일을 마쳤거나 허락을 기다릴 때 화면 구석 알림, 소리, 폰 푸시로 알려 주게 해서 터미널을 지켜보지 않아도 되게 하는 기본 설정 세 가지
+start: Ghostty나 Kitty면 이미 알림이 뜬다(iTerm2는 알림 설정을 켠다). 다른 터미널이면 `~/.claude/settings.json`에 `"preferredNotifChannel": "terminal_bell"`을 넣는다
 sources:
   - https://code.claude.com/docs/en/hooks-guide.md
   - https://code.claude.com/docs/en/terminal-config.md

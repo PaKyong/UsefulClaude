@@ -6,6 +6,7 @@ categories: [planning]
 verdict: recommended
 evidence: official
 summary: 클로드가 파일을 고치지 않고 코드만 읽어서 계획을 먼저 써 보여 주고, 사람이 허락해야 고치기 시작하는 기본 기능
+start: `/plan 할 일`로 그 일만 계획 모드로 하거나, Shift+Tab을 눌러 아래에 plan mode on이 보이게 한다
 sources:
   - https://code.claude.com/docs/en/permission-modes.md
   - https://code.claude.com/docs/en/common-workflows.md

@@ -28,6 +28,7 @@ categories: [planning, quality]
 verdict: recommended
 evidence: multiple
 summary: 만들기 전에 설계부터 하게 하는 작업 방식 모음
+start: 만들고 싶은 것을 말하면 질문부터 한다
 install: claude plugin install superpowers@claude-plugins-official
 grants: 세션을 시작할 때마다 안내문을 끼워 넣는다
 scope: user
@@ -114,6 +115,7 @@ def good(**changes):
         "verdict": "recommended",
         "evidence": "multiple",
         "summary": "만들기 전에 설계부터 하게 한다",
+        "start": "만들고 싶은 것을 말하면 질문부터 한다",
         "install": "claude plugin install superpowers@claude-plugins-official",
         "grants": "세션을 시작할 때 안내문을 끼워 넣는다",
         "scope": "user",
@@ -168,6 +170,33 @@ class ValidateEntryTest(unittest.TestCase):
     def test_install_with_capital_placeholder_is_fine(self):
         entry = good(install="claude plugin install a@b (그 뒤 /a:configure YOUR_BOT_TOKEN)")
         self.assertEqual(validate_entry(entry, IDS), [])
+
+    def test_start_required_for_recommended_and_try(self):
+        for verdict in ("recommended", "try"):
+            entry = good(verdict=verdict, evidence="multiple")
+            del entry["start"]
+            errs = validate_entry(entry, IDS)
+            self.assertEqual(len(errs), 1, errs)
+            self.assertIn("start", errs[0])
+
+    def test_start_optional_for_watch_and_rejected(self):
+        for verdict in ("watch", "rejected"):
+            entry = good(verdict=verdict)
+            del entry["start"]
+            self.assertEqual(validate_entry(entry, IDS), [])
+
+    def test_start_length_limit(self):
+        self.assertEqual(validate_entry(good(start="가" * 200), IDS), [])
+        errs = validate_entry(good(start="가" * 201), IDS)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("200", errs[0])
+
+    def test_start_may_have_backticks_and_shell_characters(self):
+        self.assertEqual(validate_entry(good(start="`/plan 할 일` 또는 `a | b`"), IDS), [])
+
+    def test_start_as_list_is_error(self):
+        errs = validate_entry(good(start=["가", "나"]), IDS)
+        self.assertTrue(any("start" in e for e in errs), errs)
 
     def test_method_entry_does_not_need_install(self):
         entry = good(kind="method")

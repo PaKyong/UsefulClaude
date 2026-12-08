@@ -6,6 +6,7 @@ categories: [claude-config]
 verdict: try
 evidence: official
 summary: 어떤 모델을 쓸지(/model)와 얼마나 꼼꼼히 생각하게 할지(/effort)를 고르는 기본 명령. 평소에는 기본값 그대로 두고 어려운 일에만 올리라는 것이 공식 권고다
+start: 평소에는 기본값 그대로 둔다. 클로드가 파일을 건너뛰거나 확인을 빼먹으면 `/effort high`로 올리고, 문제 자체가 어려우면 `/model`을 쳐서 더 큰 모델을 고른다
 sources:
   - https://code.claude.com/docs/en/model-config.md
   - https://code.claude.com/docs/en/best-practices.md

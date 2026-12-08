@@ -6,6 +6,7 @@ categories: [security]
 verdict: recommended
 evidence: official
 summary: 클로드가 코드를 고칠 때마다 보안 문제가 없는지 자동으로 살펴서 알려 주는 플러그인
+start: 따로 할 것은 없다. 클로드가 파일을 고칠 때, 답을 마칠 때, 커밋이나 푸시를 할 때 저절로 보안 문제를 살펴 알려 준다. git 저장소와 Python 3.8 이상이 있어야 돈다
 install: claude plugin install security-guidance@claude-plugins-official
 grants: 자동 실행 규칙(훅) 네 개가 생긴다. 파일을 고칠 때, 답을 마칠 때, 클로드가 커밋이나 푸시를 할 때 돈다. 답을 마칠 때와 커밋할 때는 AI를 추가로 불러서 사용량이 더 든다
 scope: user

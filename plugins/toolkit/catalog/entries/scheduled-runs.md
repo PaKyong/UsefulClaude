@@ -6,6 +6,7 @@ categories: [teams, automation]
 verdict: recommended
 evidence: official
 summary: 클로드에게 같은 일을 정해진 시간마다 시키는 네 가지 기본 방법과, 컴퓨터가 켜져 있어야 하는지에 따라 고르는 기준
+start: 지금 일을 잠깐 지켜볼 때는 `/loop 5m 배포가 끝났는지 보고 결과를 알려 줘`, 컴퓨터를 꺼도 돌아야 하면 `/schedule 매일 아침 9시에 어제 합쳐진 변경을 요약해 줘`처럼 친다
 sources:
   - https://code.claude.com/docs/en/scheduled-tasks.md
   - https://code.claude.com/docs/en/desktop-scheduled-tasks.md

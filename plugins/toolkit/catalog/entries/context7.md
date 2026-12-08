@@ -6,6 +6,7 @@ categories: [web]
 verdict: try
 evidence: multiple
 summary: 클로드가 옛날 문법으로 코드를 쓰지 않도록, 쓰려는 라이브러리의 지금 판 문서와 예제를 찾아서 대화에 넣어 주는 Upstash의 MCP 도구
+start: 요청 끝에 "use context7"을 붙이거나 판을 적어 준다. 예: "Next.js 15에서 로그인 처리하는 법을 context7으로 문서 확인하고 짜 줘"
 install: claude plugin install context7@claude-plugins-official
 grants: 도구 2개가 생긴다(라이브러리 찾기, 문서 가져오기). Upstash가 운영하는 바깥 서버(mcp.context7.com)에 연결해서, 물어본 라이브러리 이름과 질문을 보내고 문서 글을 받아 온다. 공식 목록의 플러그인 폴더에는 MCP 설정 파일과 설명 글뿐이고 훅은 없다
 scope: project

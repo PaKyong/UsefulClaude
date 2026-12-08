@@ -7,6 +7,7 @@ signals: ["file:*.drawio"]
 verdict: try
 evidence: single
 summary: draw.io를 만든 회사가 내놓은 플러그인. 클로드에게 흐름도나 구조도를 부탁하면 draw.io에서 바로 열어 손으로 고칠 수 있는 .drawio 파일로 만들어 주고, PNG·SVG·PDF로도 내보낸다
+start: 클로드에게 "이 프로젝트의 데이터 흐름을 draw.io로 그리고 PNG로도 내보내 줘"처럼 그림을 부탁한다. 다 만든 .drawio 파일은 저절로 열린다
 install: 클로드 안에서 /plugin marketplace add jgraph/drawio-mcp 다음에 /plugin install drawio@drawio
 grants: 스킬 하나(drawio)가 생기고, 그림을 부탁하면 클로드가 알아서 꺼내 쓴다. 자동 실행 규칙(훅)은 저장소에서 보이지 않았다. draw.io 회사가 운영하는 바깥 MCP 서버(https://mcp.draw.io/mcp) 연결이 함께 켜진다. 채팅 화면 안에 그림을 띄울 때는 그림 내용이 그 서버로 간다. 데스크톱 앱 없이 Mermaid를 바꿀 때는 내 컴퓨터의 크롬 계열 브라우저가 draw.io 스크립트와 구글 글꼴을 내려받는다. 그림을 그릴 때마다 스킬 안내문이 깃허브 저장소의 main 가지(가장 최신 내용)에서 참고 문서(Mermaid 문법, XML 규칙)를 받아 따르라고 한다. 클라우드·브랜드 아이콘이 필요하면 스킬 안의 노드 스크립트(find-shapes.js)를 내 컴퓨터에서 돌려 cdn.jsdelivr.net(도형 목록)과 icons.diagrams.net(아이콘 검색)에 직접 접속한다. 프로젝트 안에 .drawio 파일을 쓰고, 다 만들면 그 파일을 자동으로 연다(리눅스는 xdg-open, 맥은 open, VS Code 안이면 편집기 탭)
 scope: project

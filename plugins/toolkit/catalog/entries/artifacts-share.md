@@ -6,6 +6,7 @@ categories: [docs]
 verdict: recommended
 evidence: official
 summary: 클로드 코드가 만든 보고서나 표, 그림을 claude.ai의 페이지(아티팩트)로 올려 링크 하나로 보여 주는 기본 기능. 문서 틀(Docs)과 발표 자료 틀(/slides)로 만들면 워드·PDF·파워포인트로 내보낼 수도 있다. 유료 요금제 로그인이 있어야 한다
+start: 클로드에게 "지난주 결과를 지역별 그림과 요약 표가 있는 페이지로 만들어 줘"처럼 말한다. 받은 링크는 페이지 위쪽 공유(Share) 단추로 다른 사람에게 연다
 sources:
   - https://code.claude.com/docs/en/artifacts.md
   - https://code.claude.com/docs/en/commands.md

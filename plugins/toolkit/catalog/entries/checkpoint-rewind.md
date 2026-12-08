@@ -6,6 +6,7 @@ categories: [git]
 verdict: recommended
 evidence: official
 summary: 메시지를 보낼 때마다 자동으로 남는 되돌림 지점(체크포인트)으로, 클로드가 고친 파일을 커밋하지 않았어도 Esc 두 번이나 /rewind로 예전 상태로 돌리는 기본 기능
+start: 입력 칸이 빈 상태에서 Esc를 두 번 누르거나 `/rewind`를 친 뒤, 돌아갈 메시지를 고르고 "코드만 되돌리기"처럼 무엇을 되돌릴지 고른다
 sources:
   - https://code.claude.com/docs/en/checkpointing.md
   - https://code.claude.com/docs/en/best-practices.md

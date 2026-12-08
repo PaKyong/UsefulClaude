@@ -7,6 +7,7 @@ signals: ["file:*.ipynb"]
 verdict: recommended
 evidence: official
 summary: 클로드가 주피터 노트북 파일을 결과 그림까지 읽고 셀 단위로 고치는 기본 기능과, 터미널에서는 셀을 실행하지 못한다는 한계를 알고 쓰는 방법
+start: 노트북 파일을 가리키며 "이 노트북이 어떤 순서로 무엇을 하는지, 결과가 이상한 곳이 있는지 알려 줘"라고 말한다. 셀을 실행하며 보려면 VS Code에서 쓴다
 sources:
   - https://code.claude.com/docs/en/tools-reference.md
   - https://code.claude.com/docs/en/vs-code.md

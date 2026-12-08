@@ -6,6 +6,7 @@ categories: [web]
 verdict: recommended
 evidence: multiple
 summary: 클로드가 만드는 화면이 어디서 본 듯한 "AI가 만든 티"가 덜 나게 디자인 방향을 잡아 주는 스킬
+start: 따로 할 것은 없다. 웹사이트나 앱 화면을 만들어 달라고 하면 클로드가 알아서 읽는다. 누가 볼 화면인지, 어떤 분위기인지 같이 말해 준다
 install: claude plugin install frontend-design@claude-plugins-official
 grants: 스킬 하나가 생긴다. 화면을 만드는 작업이면 클로드가 알아서 읽는다. 자동으로 도는 프로그램이나 바깥 연결은 없다
 scope: project

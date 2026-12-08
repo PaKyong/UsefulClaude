@@ -6,6 +6,7 @@ categories: [claude-config]
 verdict: try
 evidence: official
 summary: "더 짧게 답해 줘", "왜 그렇게 했는지도 설명해 줘"를 매번 말하는 대신, 세션 내내 답하는 방식을 한 번에 정해 두는 기본 기능. 들어 있는 네 가지 중에 고르거나 직접 써서 만든다
+start: `/output-style`만 쳐서 나오는 목록에서 고른다. 예: 답이 길다고 느끼면 `/output-style concise`
 sources:
   - https://code.claude.com/docs/en/output-styles.md
   - https://code.claude.com/docs/en/features-overview.md

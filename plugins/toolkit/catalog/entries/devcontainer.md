@@ -6,6 +6,7 @@ categories: [infra]
 verdict: recommended
 evidence: official
 summary: 프로젝트에 도커 컨테이너 설정 파일을 두고 클로드를 그 안에서 돌려, 클로드가 실행하는 명령이 내 컴퓨터가 아니라 컨테이너 안에서 돌게 하는 공식 방법
+start: 저장소에 클로드 기능을 넣은 `.devcontainer/devcontainer.json`을 두고, VS Code에서 "Dev Containers: Rebuild Container"를 실행한 뒤 컨테이너 터미널에서 `claude`를 쳐서 로그인한다
 sources:
   - https://code.claude.com/docs/en/devcontainer.md
   - https://github.com/anthropics/claude-code/issues/19978

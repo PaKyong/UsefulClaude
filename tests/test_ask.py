@@ -37,6 +37,7 @@ def entry(id, **changes):
         "verdict": "watch",
         "evidence": "multiple",
         "summary": "요약",
+        "start": "시작하는 법",
         "install": f"claude plugin install {id}@claude-plugins-official",
         "grants": "없음",
         "scope": "user",

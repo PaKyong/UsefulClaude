@@ -7,6 +7,7 @@ signals: ["package:phaser"]
 verdict: try
 evidence: single
 summary: 브라우저에서 도는 2D 게임 엔진 Phaser가 엔진 꾸러미 안에 함께 넣어 주는 작업 안내문(스킬). 지금 npm 판(4.2.1)에는 28개가 있다. 클로드가 옛 Phaser 3 방식으로 코드를 짜지 않게 Phaser 4의 규칙과 정확한 함수 이름을 알려 준다
+start: 따로 할 것은 없다. Phaser 4 게임 일을 시키면 클로드가 복사해 둔 스킬을 저절로 읽는다. 예: "Phaser 4로 타일맵 플랫포머를 만들어 줘. 점프와 충돌은 아케이드 물리로"
 install: 프로젝트에서 npm install phaser 를 한 뒤, node_modules/phaser/skills/ 안의 필요한 폴더를 프로젝트의 .claude/skills/ 로 복사한다 (모든 프로젝트에 쓰려면 ~/.claude/skills/)
 grants: 부를 때만 동작한다. 복사한 스킬은 이름과 짧은 설명만 늘 실리고, 클로드가 Phaser 일을 할 때 본문을 읽는다. 훅, MCP, 바깥 연결은 없다
 scope: project
