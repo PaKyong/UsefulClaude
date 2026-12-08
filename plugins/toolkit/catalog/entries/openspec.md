@@ -5,7 +5,6 @@ kind: tool
 categories: [planning]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 바꿀 내용마다 제안, 요구사항 변화, 설계, 작업 목록을 폴더 하나에 쓰고, 끝나면 프로젝트 전체 요구사항 문서에 합쳐 두는 가벼운 무료 도구
 install: npm install -g @fission-ai/openspec@latest 로 깐 뒤 프로젝트 폴더에서 openspec init
 grants: 프로젝트에 openspec/ 폴더와 openspec- 으로 시작하는 스킬이 생긴다. 스킬 원본은 .agents/skills/ 에 놓이고 .claude/skills/ 에는 그리로 가는 바로가기 링크가 생긴다. 저장소 파일 목록에서 훅 설정은 찾지 못했다. 명령줄 도구가 쓴 명령 이름, 버전, 익명 번호를 만든 곳 서버(edge.openspec.dev)로 보내고 새 판이 있는지도 확인한다(둘 다 끌 수 있다)

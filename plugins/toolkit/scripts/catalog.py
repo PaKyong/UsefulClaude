@@ -24,13 +24,13 @@ KINDS = {
     "method": "방법",
 }
 VERDICTS = {"recommended": "추천", "try": "써 볼 만함", "watch": "지켜보기", "rejected": "비추천"}
-# 판단의 높낮이. 세팅 명령의 "올라감"과 자동 조사의 "판단을 낮췄다"가 이것으로 견준다
+# 판단의 높낮이. 세팅 명령의 "올라감"이 이것으로 견준다
 VERDICT_RANK = {"rejected": 0, "watch": 1, "try": 2, "recommended": 3}
 EVIDENCE = {"official": "공식", "multiple": "여러 곳", "single": "한 곳"}
 SCOPES = ("user", "project")
 REQUIRED = (
     "id", "name", "kind", "categories", "verdict", "evidence",
-    "tried", "summary", "sources", "checked",
+    "summary", "sources", "checked",
 )
 TOOL_REQUIRED = ("install", "grants", "scope")
 LIST_KEYS = ("categories", "sources", "signals")
@@ -277,7 +277,7 @@ INDEX_HEADER = (
     "이 파일은 스크립트가 만든다. 직접 고치지 않는다. "
     "고치려면 entries/ 의 설명 파일을 고치고 `catalog.py index`를 실행한다.\n"
 )
-TABLE_HEADER = "| 판단 | 이름 | 종류 | 한 줄 설명 | 근거 | 써 봄 |\n|---|---|---|---|---|---|"
+TABLE_HEADER = "| 판단 | 이름 | 종류 | 한 줄 설명 | 근거 |\n|---|---|---|---|---|"
 
 
 def _cell(text: str) -> str:
@@ -304,7 +304,7 @@ def render_index(entries: list[dict], categories: list[dict]) -> str:
                 lines.append(
                     f"| {VERDICTS[e['verdict']]} | [{_cell(e['name'])}](entries/{e['id']}.md) "
                     f"| {KINDS[e['kind']]} | {_cell(e['summary'])} "
-                    f"| {EVIDENCE[e['evidence']]} | {_cell(e['tried'])} |"
+                    f"| {EVIDENCE[e['evidence']]} |"
                 )
             parts.append("\n".join(lines) + "\n")
     return "\n".join(parts)

@@ -5,7 +5,6 @@ kind: method
 categories: [security]
 verdict: try
 evidence: multiple
-tried: 조사만 함
 summary: 남이 만든 플러그인, 스킬, MCP 도구를 깔기 전에 그것이 내 컴퓨터에서 무엇을 실행하는지 파일 몇 개를 열어 확인하는 순서
 sources:
   - https://code.claude.com/docs/en/plugins/security.md

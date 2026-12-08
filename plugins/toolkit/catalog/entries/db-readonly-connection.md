@@ -5,7 +5,6 @@ kind: method
 categories: [data-ml]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드가 데이터베이스에 직접 질의(SQL)를 던져 분석하게 하되, 고치거나 지울 수 없는 읽기 전용 계정으로만 연결하는 방법
 sources:
   - https://code.claude.com/docs/en/mcp.md

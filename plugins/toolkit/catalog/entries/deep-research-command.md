@@ -5,7 +5,6 @@ kind: method
 categories: [docs]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 질문 하나를 주면 일꾼 여럿이 웹을 나눠 찾고, 찾은 주장을 서로 반박해 보게 한 뒤 살아남은 것만 출처와 함께 보고서로 묶어 주는 기본 명령. 한 번에 사용량이 많이 든다
 sources:
   - https://code.claude.com/docs/en/workflows.md

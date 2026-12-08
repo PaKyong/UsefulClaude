@@ -5,7 +5,6 @@ kind: method
 categories: [automation]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드가 일을 마쳤거나 허락을 기다릴 때 화면 구석 알림, 소리, 폰 푸시로 알려 주게 해서 터미널을 지켜보지 않아도 되게 하는 기본 설정 세 가지
 sources:
   - https://code.claude.com/docs/en/hooks-guide.md

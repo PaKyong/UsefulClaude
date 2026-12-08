@@ -5,7 +5,6 @@ kind: method
 categories: [web, game]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 웹 화면을 고친 뒤 클로드가 직접 페이지를 열어 눌러 보고 화면을 찍어 확인하게 하는 방법. 데스크톱 앱의 브라우저 창, 크롬 연결, /verify 명령이 기본으로 들어 있다
 sources:
   - https://code.claude.com/docs/en/desktop.md

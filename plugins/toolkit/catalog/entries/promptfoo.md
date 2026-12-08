@@ -6,7 +6,6 @@ categories: [ai-app]
 signals: ["package:promptfoo", "file:promptfooconfig.yaml"]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 시험 문제와 채점 기준을 설정 파일에 적어 두고 명령 하나로 AI 앱이나 에이전트를 평가하는 공개 소스 명령줄 도구. Claude Agent SDK로 만든 에이전트도 시험할 수 있다
 install: 평가 설정이 있는 프로젝트에서 npm install promptfoo @anthropic-ai/claude-agent-sdk@^0.3.273 (Agent SDK 에이전트를 시험할 때. SDK는 0.3.x 안에서 0.3.273 이상이어야 한다. 일반 클로드 API만 쓸 때는 promptfoo만)
 grants: 클로드 코드에 붙는 것은 없다. 내가 실행할 때만 돈다. 시험마다 클로드 API를 불러 비용이 든다. 기본으로 사용 통계(어떤 명령과 채점 방식을 썼는지)를 보낸다. 프롬프트, 모델 답, 시험 문제, API 키는 보내지 않는다고 문서에 적혀 있다. npm 꾸러미 저장소에 새 판이 나왔는지 확인하고, 있으면 알림을 띄운다(`PROMPTFOO_DISABLE_UPDATE=1`로 끈다)

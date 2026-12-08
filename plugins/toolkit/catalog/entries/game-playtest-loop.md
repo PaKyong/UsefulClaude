@@ -5,7 +5,6 @@ kind: method
 categories: [game]
 verdict: recommended
 evidence: multiple
-tried: 조사만 함
 summary: 게임은 코드만 읽어서는 제대로 도는지 알 수 없으니, 클로드가 게임을 직접 띄우고 화면을 찍고 기록을 읽어서 고친 것을 스스로 확인하게 만드는 방법. 브라우저 게임은 기본 브라우저 기능으로, 엔진 게임은 명령줄 실행과 스크린샷 장치로 한다
 sources:
   - https://code.claude.com/docs/en/best-practices.md

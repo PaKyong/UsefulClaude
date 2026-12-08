@@ -5,7 +5,6 @@ kind: method
 categories: [data-ml]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 몇 시간씩 걸리는 모델 학습을 클로드가 뒤에서 돌리며 로그를 지켜보게 하고, 계획·실험 기록·고칠 수 없는 채점 기준을 파일로 두어 여러 번의 실험을 이어 가는 방법
 sources:
   - https://code.claude.com/docs/en/tools-reference.md

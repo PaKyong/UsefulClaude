@@ -5,7 +5,6 @@ kind: method
 categories: [web]
 verdict: try
 evidence: official
-tried: 조사만 함
 summary: 클로드가 화면 시안 여러 장을 한 캔버스에 그려 주고, 브라우저에서 골라 고친 뒤 "이걸로 만들어"라고 넘기는 기본 명령. 유료 요금제 로그인이 있어야 한다
 sources:
   - https://code.claude.com/docs/en/commands.md

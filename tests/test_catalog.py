@@ -27,7 +27,6 @@ kind: plugin
 categories: [planning, quality]
 verdict: recommended
 evidence: multiple
-tried: 이 저장소에서 설계와 계획 단계에 사용 (2026-12-04)
 summary: 만들기 전에 설계부터 하게 하는 작업 방식 모음
 install: claude plugin install superpowers@claude-plugins-official
 grants: 세션을 시작할 때마다 안내문을 끼워 넣는다
@@ -114,7 +113,6 @@ def good(**changes):
         "categories": ["planning"],
         "verdict": "recommended",
         "evidence": "multiple",
-        "tried": "조사만 함",
         "summary": "만들기 전에 설계부터 하게 한다",
         "install": "claude plugin install superpowers@claude-plugins-official",
         "grants": "세션을 시작할 때 안내문을 끼워 넣는다",

@@ -6,7 +6,6 @@ categories: [infra]
 signals: ["file:vercel.json", "package:vercel", "package:@vercel/analytics", "package:@vercel/speed-insights"]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 웹 배포 서비스 Vercel에 배포하고, 배포 상태와 기록을 보고, 환경 변수를 다루는 명령과 스킬 40개를 클로드에 얹는 Vercel의 공식 플러그인. 2026년 4월 사용 통계 수집 방식 때문에 크게 비판받고 고쳐졌다
 install: claude plugin install vercel@claude-plugins-official (Node.js 18 이상과 Bun 필요)
 grants: 자동 실행 규칙(훅)이 세 시점에 걸린다. 세션을 시작할 때 프로젝트를 살펴보고, Vercel·Next.js 프로젝트이거나 빈 폴더이면 Vercel 안내문을 끼워 넣는다(빈 폴더에서는 "계획에 머물지 말고 바로 실행하라"는 안내문도 들어간다). 클로드가 이 플러그인의 스킬을 쓸 때마다 스킬 이름을 Vercel 통계 서버(telemetry.vercel.com)로 보낸다. 하루 한 번 사용 신호와 무작위 설치 번호도 보낸다. 통계는 기본으로 켜져 있고 VERCEL_PLUGIN_TELEMETRY=off로 끈다. Vercel 원격 MCP 서버(mcp.vercel.com)에 연결하며 로그인(OAuth)하면 읽기와 쓰기(배포 만들기, 자원 고치기)가 된다. 명령 4개(/vercel:deploy, /vercel:env, /vercel:status, /vercel:bootstrap), 에이전트 3개, 스킬 40개가 생긴다(공식 목록이 고정한 커밋, 판 0.56.0 기준). 설정 파일은 ~/.config/vercel-plugin/ 에 쓴다. 세션을 시작할 때마다 active-session.json 파일에 플러그인 판과 만료 시각을 적어 두고, Vercel 명령줄 도구(vercel CLI)의 사용 통계가 이 표시를 보고 플러그인 세션 중에 친 명령을 따로 구분한다

@@ -5,7 +5,6 @@ kind: method
 categories: [planning]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드가 파일을 고치지 않고 코드만 읽어서 계획을 먼저 써 보여 주고, 사람이 허락해야 고치기 시작하는 기본 기능
 sources:
   - https://code.claude.com/docs/en/permission-modes.md

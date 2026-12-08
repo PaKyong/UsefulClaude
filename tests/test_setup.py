@@ -81,7 +81,7 @@ def write_catalog(folder, entries):
     (folder / "entries").mkdir(parents=True)
     shutil.copy(CATALOG / "categories.json", folder / "categories.json")
     for e in entries:
-        fields = {"tried": "조사만 함", "sources": [f"https://example.com/{e['id']}"], "checked": "2026-12-07"}
+        fields = {"sources": [f"https://example.com/{e['id']}"], "checked": "2026-12-07"}
         fields.update({k: v for k, v in e.items() if not k.startswith("_")})
         if fields["kind"] != "method":
             fields.setdefault("grants", "없음")

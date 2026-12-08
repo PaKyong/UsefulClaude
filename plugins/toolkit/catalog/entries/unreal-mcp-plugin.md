@@ -6,7 +6,6 @@ categories: [game]
 signals: ["file:*.uproject"]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: Epic Games가 내놓은 플러그인. 언리얼 에디터 안에 들어 있는 MCP 서버에 클로드를 붙여서, 레벨에 물체 놓기, 블루프린트와 머티리얼 만들기, C++ 다시 빌드하기 같은 일을 클로드가 에디터에서 직접 하게 한다
 install: claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official, 그다음 언리얼 에디터 콘솔에서 ModelContextProtocol.StartServer 와 ModelContextProtocol.GenerateClientConfig ClaudeCode
 grants: 세션을 시작하거나 이어 하거나 대화를 비울 때마다 짧은 셸 스크립트가 돈다. 지금 폴더가 언리얼 프로젝트이면 "언리얼 규칙을 따르고 unreal-mcp 스킬을 쓰라"는 안내문을 끼워 넣고, 아니면 아무것도 넣지 않는다. 스킬 3개가 생긴다(unreal-mcp: 에디터 다루기, create-toolset: 에디터에 새 도구 묶음 만들기, unreal-skill: 에디터 안 AI가 읽을 안내문 만들기). MCP 설정 파일은 플러그인에 들어 있지 않고, 에디터 콘솔 명령으로 프로젝트 최상위에 .mcp.json 을 만든다. 연결되면 내 컴퓨터의 에디터(127.0.0.1:8000)에 붙고, 도구 수백 개 가운데 하나는 에디터 안에서 임의의 파이썬 코드를 실행한다. 에디터 쪽 MCP 기능은 사용 통계 보내기가 기본으로 켜져 있다

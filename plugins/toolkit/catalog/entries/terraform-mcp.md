@@ -6,7 +6,6 @@ categories: [infra]
 signals: ["file:*.tf"]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 테라폼 코드를 쓸 때 클로드가 기억에 기대지 않고 테라폼 공식 목록(레지스트리)의 최신 설명서와 모듈을 찾아보게 해 주는, 테라폼을 만든 HashiCorp의 MCP 도구
 install: claude plugin install terraform@claude-plugins-official (도커가 켜져 있어야 한다)
 grants: 부를 때만 동작한다. 클로드가 도구를 부르면 도커로 hashicorp/terraform-mcp-server 이미지(공식 목록에 0.4.0으로 고정)를 띄운다. 훅이나 끼워 넣는 안내문은 없다. 테라폼 공식 목록(레지스트리)에 접속한다. 환경 변수 TFE_TOKEN을 넣으면 HCP Terraform(HashiCorp의 테라폼 클라우드 서비스)의 작업 공간에도 접속한다

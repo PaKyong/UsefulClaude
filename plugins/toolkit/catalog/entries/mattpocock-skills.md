@@ -5,7 +5,6 @@ kind: plugin
 categories: [planning]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 만들기 전에 클로드가 계획의 빈틈을 끝까지 캐묻게 하는 스킬(grill-me)을 비롯해, 요구사항 문서와 작업 표 만들기까지 이어지는 개발 스킬 27개 묶음
 install: claude plugin install mattpocock-skills@claude-plugins-official
 grants: 스킬 27개가 생긴다. 훅과 MCP 설정은 없다. 27개 중 11개는 부르지 않아도 클로드가 스스로 쓸 수 있다. 설정 스킬을 돌리면 CLAUDE.md에 구역을 더하고 docs/agents/ 아래 파일을 만들며 이슈 저장소에 라벨을 만들 수 있다

@@ -6,7 +6,6 @@ categories: [ai-app]
 signals: ["package:@anthropic-ai/sdk", "package:anthropic"]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드를 부르는 프로그램을 만들 때 쓰는 기본 스킬. 최신 API 사용법을 불러오고, 모델 바꾸기·프롬프트 점검·비용 줄이기·평가 세트 만들기 같은 작업 순서를 하위 명령으로 제공한다
 sources:
   - https://code.claude.com/docs/en/skills.md

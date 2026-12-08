@@ -5,7 +5,6 @@ kind: method
 categories: [git]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 프로젝트 안내문(CLAUDE.md), 팀 설정, MCP 연결, 스킬을 git에 커밋해서 저장소를 받는 사람 모두가 같은 클로드 설정으로 일하게 하고, 개인 설정은 따로 빼 두는 방법
 sources:
   - https://code.claude.com/docs/en/settings.md

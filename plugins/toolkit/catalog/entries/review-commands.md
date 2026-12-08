@@ -5,7 +5,6 @@ kind: method
 categories: [quality]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 방금 고친 코드를 다시 읽혀서 버그를 찾거나(/code-review) 군더더기를 정리하게(/simplify) 하는 기본 명령 두 개. 버그 찾기는 그 대화를 본 적 없는 새 일꾼이 맡는다
 sources:
   - https://code.claude.com/docs/en/code-review-local.md

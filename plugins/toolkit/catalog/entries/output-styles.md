@@ -5,7 +5,6 @@ kind: method
 categories: [claude-config]
 verdict: try
 evidence: official
-tried: 조사만 함
 summary: "더 짧게 답해 줘", "왜 그렇게 했는지도 설명해 줘"를 매번 말하는 대신, 세션 내내 답하는 방식을 한 번에 정해 두는 기본 기능. 들어 있는 네 가지 중에 고르거나 직접 써서 만든다
 sources:
   - https://code.claude.com/docs/en/output-styles.md

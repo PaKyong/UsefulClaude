@@ -5,7 +5,6 @@ kind: method
 categories: [security]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 지금 브랜치에서 바뀐 코드만 골라 보안 문제(외부 입력을 그대로 실행하는 코드, 로그인·권한 빈틈, 정보 노출)를 찾아 달라고 시키는 기본 명령
 sources:
   - https://code.claude.com/docs/en/commands.md

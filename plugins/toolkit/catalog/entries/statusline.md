@@ -5,7 +5,6 @@ kind: method
 categories: [claude-config]
 verdict: try
 evidence: official
-tried: 조사만 함
 summary: 터미널 맨 아래 한 줄에 지금 모델, 대화가 찬 정도, 비용, git 브랜치 같은 것을 늘 보이게 하는 기본 기능. /statusline 뒤에 보고 싶은 것을 말로 적으면 클로드가 설정까지 해 준다
 sources:
   - https://code.claude.com/docs/en/statusline.md

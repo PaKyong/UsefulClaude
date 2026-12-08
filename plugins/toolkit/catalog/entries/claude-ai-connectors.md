@@ -5,7 +5,6 @@ kind: method
 categories: [automation, docs]
 verdict: try
 evidence: official
-tried: 조사만 함
 summary: 지메일, 구글 캘린더, 마이크로소프트 365, 슬랙, 노션 같은 서비스를 클로드에 연결해서 "어제 온 메일 요약해", "슬랙에 공지 올려" 같은 일을 시키는 기본 방법. claude.ai에서 한 번 연결하면 클로드 코드에서도 그대로 쓴다
 sources:
   - https://code.claude.com/docs/en/mcp.md

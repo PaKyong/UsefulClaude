@@ -6,7 +6,6 @@ categories: [game]
 signals: ["file:project.godot"]
 verdict: watch
 evidence: single
-tried: 조사만 함
 summary: 무료 게임 엔진 Godot을 클로드가 다루게 해 주는 커뮤니티 MCP 도구. 에디터 열기, 게임 실행하고 오류 기록 읽기, 장면 만들고 노드 붙이기를 클로드가 직접 한다
 install: claude mcp add godot -- npx @coding-solo/godot-mcp (Godot과 Node.js 18 이상이 깔려 있어야 한다)
 grants: 도구 14개가 생긴다(에디터 열기, 게임 실행과 멈추기, 실행 기록 읽기, 장면 만들기, 노드 붙이기, 그림 붙이기, 장면 저장 등). 내 컴퓨터의 Godot 프로그램을 실행해서 프로젝트 파일을 고친다. 띄울 때 npm에서 그때의 최신판을 받아 돌린다. 원본 코드에서 바깥 서버로 보내는 부분은 찾지 못했다. 훅이나 안내문은 없다

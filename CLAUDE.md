@@ -8,8 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 일하는 원칙
 
-- **조사해서 추천한다.** 써 본 것만 추천하지 않는다. 공식 문서, 만든 곳, 쓰는 사람들의 글을 넓게 찾아보고 취합해서 판단한다.
-- **조사한 것과 써 본 것을 구분해 적는다.** 써 보지 않은 것을 써 본 것처럼 쓰지 않는다. 이 저장소에서 직접 적용해 본 것은 결과(잘 된 점, 안 된 점)를 같이 적는다.
+- **조사해서 추천한다.** 공식 문서, 만든 곳, 쓰는 사람들의 글을 넓게 찾아보고 취합해서 판단한다.
 - **처음 듣는 사람 기준으로 설명한다.** 이름만 던지지 않고, 무엇을 하는 것이고 어떻게 동작하며 왜 권하는지를 적는다.
 - **옮겨 쓸 수 있게 만든다.** 설정·스킬·훅을 만들 때는 어디에 두는 것인지 밝힌다.
   - 모든 프로젝트 공통: `~/.claude/` 아래 (`CLAUDE.md`, `settings.json`, `skills/`, `agents/`, `commands/`)
@@ -52,8 +51,9 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 2026-12-08 기준.
 
 - 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀은 `plugins/toolkit/templates/project/permissions-guard.json`(묻기·금지)과 `permissions-allow.json`(허용)
-- 목록에 설명 파일 101개: 추천 34, 써 볼 만함 24, 지켜보기 38, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 한 분야에 설명 파일 12개, 추천 3개까지고, 조사와 물어보기가 같이 쓴다. 새로 찾은 것이 이미 있는 것과 같은 일을 하면 약한 쪽을 뺀다(써 본 기록이 있는 것은 빼지 않고 제안만 한다). 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
+- 목록에 설명 파일 101개: 추천 34, 써 볼 만함 24, 지켜보기 38, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 한 분야에 설명 파일 12개, 추천 3개까지고, 조사와 물어보기가 같이 쓴다. 새로 찾은 것이 이미 있는 것과 같은 일을 하면 약한 쪽을 뺀다. 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
 - 판단은 넷이다: 추천, 써 볼 만함, 지켜보기, 비추천. 기준은 [WRITING.md](plugins/toolkit/catalog/WRITING.md)의 "판단 네 가지"에 있다. 써 볼 만함은 2026-12-08에 더했다([설계](docs/superpowers/specs/2026-12-08-setup-try-grade-design.md)).
+- 설명 파일과 정리 글(`docs/`)에 써 봤는지는 적지 않는다. 2026-12-08에 뺐다. 거의 다 "조사만 함"이라 정보가 되지 않았고, 받은 사람에게는 목록 만든 쪽의 경험일 뿐이었다([설계 문서](docs/superpowers/specs/2026-12-04-toolkit-design.md)의 "고친 내용 (2026-12-08)").
 - 플러그인 `toolkit`으로 묶었다. 어느 프로젝트에서든 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 설치하는 법은 [README.md](README.md).
   - 화면은 스크립트(`setup.py`)가 그린다: 깔 것과 방법을 나누고 번호를 붙이며, 지켜보기는 이름만 모은다.
   - 세팅 명령은 먼저 스크립트(`scan.py`)로 프로젝트의 파일·폴더 이름과 꾸러미 목록 파일만 훑는다. 단서(`signals`)는 두 곳에 적고 쓰임이 다르다(2026-12-08, [설계](docs/superpowers/specs/2026-12-08-setup-project-scan-design.md)).

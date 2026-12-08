@@ -5,7 +5,6 @@ kind: plugin
 categories: [docs]
 verdict: watch
 evidence: single
-tried: 조사만 함
 summary: "단순한 X가 아니라 Y다", "곰곰이 생각해 볼 일이다" 같은 AI 글 버릇 26가지를 찾아, 내용은 그대로 두고 사람이 쓴 것처럼 고쳐 주는 스킬. 영어 글 기준으로 만들어졌다
 install: 클로드 안에서 /plugin marketplace add blader/humanizer 다음에 /plugin install humanizer@humanizer (클로드 코드 2.1.142 이상)
 grants: 부를 때만 동작한다. 스킬 하나(/humanizer)가 생기고, 글을 다듬어 달라고 하면 클로드가 알아서 꺼내 쓸 수도 있다. 자동 실행 규칙(훅), MCP 서버, 바깥 연결은 저장소에서 보이지 않았다. 마크다운 안내문 하나뿐이다. 파일을 고치라고 하면 그 파일을 고친다

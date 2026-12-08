@@ -5,7 +5,6 @@ kind: method
 categories: [infra]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 프로젝트에 도커 컨테이너 설정 파일을 두고 클로드를 그 안에서 돌려, 클로드가 실행하는 명령이 내 컴퓨터가 아니라 컨테이너 안에서 돌게 하는 공식 방법
 sources:
   - https://code.claude.com/docs/en/devcontainer.md

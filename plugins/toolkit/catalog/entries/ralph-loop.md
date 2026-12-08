@@ -5,7 +5,6 @@ kind: plugin
 categories: [teams]
 verdict: rejected
 evidence: multiple
-tried: 이 컴퓨터에 설치돼 있음. 평가는 아직 없음
 summary: 클로드가 멈추려 할 때마다 같은 지시를 다시 넣어서 끝날 때까지 혼자 반복하게 하는 플러그인
 install: claude plugin install ralph-loop@claude-plugins-official
 grants: 클로드가 답을 마칠 때 도는 자동 실행 규칙(훅)이 생긴다. 반복이 켜져 있으면 종료를 막고 같은 지시를 다시 넣는다. 명령은 /ralph-loop 와 /cancel-ralph
@@ -52,7 +51,7 @@ Huntley 본인이 이 공식 플러그인을 어떻게 보는지는 찾지 못�
 - **반복 횟수 기본값이 무제한이다.** `--max-iterations`를 꼭 붙인다. 안 붙이면 사용량이 끝없이 나갈 수 있다. 방법을 알린 사람의 추정으로 시간당 약 10달러가 든다.
 - **끝났다는 판단이 글자 맞추기다.** 약속한 말이 한 글자라도 다르면 안 끝난다.
 - **그 폴더의 모든 세션에 영향을 준다.** 반복 상태를 적어 둔 파일을 손으로 지우면 그 폴더에서 클로드가 이상해질 수 있다는 보고가 있다. 멈출 때는 `/cancel-ralph`를 쓴다.
-- 이 컴퓨터에는 깔려 있다. 지울지는 사용자가 정한다. 지우는 명령: `claude plugin uninstall ralph-loop@claude-plugins-official`
+- 이미 깔려 있는데 지우려면: `claude plugin uninstall ralph-loop@claude-plugins-official`
 
 ## 비슷한 것
 

@@ -6,7 +6,6 @@ categories: [data-ml]
 signals: ["file:*.ipynb"]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드가 주피터 노트북 파일을 결과 그림까지 읽고 셀 단위로 고치는 기본 기능과, 터미널에서는 셀을 실행하지 못한다는 한계를 알고 쓰는 방법
 sources:
   - https://code.claude.com/docs/en/tools-reference.md

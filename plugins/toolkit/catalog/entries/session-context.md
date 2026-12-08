@@ -5,7 +5,6 @@ kind: method
 categories: [claude-config]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 일이 바뀌면 대화를 비우고(/clear), 같은 일이 길어지면 요약해서 줄이고(/compact), 무엇이 자리를 차지하는지 들여다보는(/context, /usage) 기본 명령 쓰는 법
 sources:
   - https://code.claude.com/docs/en/best-practices.md

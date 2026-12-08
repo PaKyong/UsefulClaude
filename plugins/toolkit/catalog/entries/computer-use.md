@@ -5,7 +5,6 @@ kind: method
 categories: [app]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 클로드가 내 컴퓨터 화면을 보고 마우스와 키보드로 앱을 직접 눌러 보게 하는 기본 기능. 맥용 앱이나 창이 뜨는 데스크톱 앱처럼 명령줄로는 확인할 수 없는 것을 볼 때 쓴다
 sources:
   - https://code.claude.com/docs/en/computer-use.md

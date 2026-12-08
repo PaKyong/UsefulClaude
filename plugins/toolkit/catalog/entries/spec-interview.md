@@ -5,7 +5,6 @@ kind: method
 categories: [planning]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 무엇을 만들지 아직 흐릿할 때 클로드에게 "나를 인터뷰해서 요구사항 문서를 써 달라"고 시키고, 그 문서를 들고 새 세션에서 만들게 하는 방법
 sources:
   - https://code.claude.com/docs/en/best-practices.md

@@ -6,7 +6,6 @@ categories: [game]
 signals: ["file:*.blend"]
 verdict: watch
 evidence: single
-tried: 조사만 함
 summary: 무료 3D 프로그램 블렌더를 클로드가 다루게 해 주는 커뮤니티 MCP 도구. 블렌더 안에서 파이썬을 실행해 장면을 꾸미고, 화면을 찍어 결과를 보고, 무료 에셋을 불러오거나 AI로 3D 모델을 만든다. 게임용 소품과 배경을 만들 때 쓴다
 install: claude mcp add blender uvx mcp-for-blender, 그다음 uvx mcp-for-blender install-addon 으로 블렌더 애드온을 깔고 블렌더 설정에서 켠다
 grants: 도구 12가지가 생긴다. 그중 하나는 열려 있는 블렌더 안에서 임의의 파이썬 코드를 실행한다. 블렌더 애드온이 내 컴퓨터에 연결 창구(소켓 서버)를 열고, 비밀번호나 암호화가 없다. 에셋 검색은 Poly Haven 등 바깥 사이트에 연결하고, AI 3D 모델·그림·영상 만들기는 바깥 유료 서비스(내 API 키나 만든 쪽의 유료 요금제)를 부른다. 익명 사용 기록(설치 번호, 도구 이름, 성공 여부, 걸린 시간, 운영체제 등)을 기본으로 보낸다. 훅이나 안내문은 없다

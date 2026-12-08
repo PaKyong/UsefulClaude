@@ -6,7 +6,6 @@ categories: [data-ml]
 signals: ["package:huggingface-hub", "package:transformers", "package:@huggingface/*"]
 verdict: watch
 evidence: single
-tried: 조사만 함
 summary: 공개 AI 모델과 데이터셋이 모여 있는 Hugging Face 사이트에서 모델·데이터셋을 찾고 내려받고, 그곳의 유료 클라우드 GPU로 모델을 학습시키는 일을 클로드가 하게 하는 Hugging Face 공식 스킬 묶음
 install: claude plugin install huggingface-skills@claude-plugins-official
 grants: 저장소 맨 위 설정에 Hugging Face의 MCP 서버(바깥 서비스) 연결이 들어 있고, 로그인해야 쓴다. 스킬이 여럿 생긴다(확인한 날 저장소에는 19개. 공식 목록은 특정 시점의 판을 가져오므로 다를 수 있다). 훅 폴더는 저장소 맨 위에 없었다. 학습 스킬은 Hugging Face의 유료 클라우드에 작업을 올리므로 돈이 든다. 스킬 안내문이 hf 명령줄 프로그램을 내려받아 깔라고 시킨다

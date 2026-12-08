@@ -5,7 +5,6 @@ kind: method
 categories: [automation]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 대화창을 띄우지 않고 `claude -p "지시"` 한 줄로 클로드를 한 번 돌리고 끝내는 기본 기능. 셸 스크립트, 예약 작업(cron), npm 스크립트, git 훅 안에 넣어 반복 일을 맡길 때 쓴다
 sources:
   - https://code.claude.com/docs/en/headless.md

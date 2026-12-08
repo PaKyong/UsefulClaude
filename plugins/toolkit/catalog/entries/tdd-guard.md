@@ -5,7 +5,6 @@ kind: plugin
 categories: [quality]
 verdict: watch
 evidence: single
-tried: 조사만 함
 summary: 클로드가 테스트를 먼저 쓰지 않고 코드부터 고치려 하면 그 수정을 막아서, 테스트 먼저 쓰는 순서를 강제하는 훅 묶음
 install: /plugin marketplace add nizos/tdd-guard 다음에 /plugin install tdd-guard@tdd-guard, 그다음 /tdd-guard:setup
 grants: 자동 실행 규칙(훅) 세 개가 생긴다. 파일을 쓰거나 고치기 전과 할 일 목록을 고치기 전, 메시지를 보낼 때, 세션을 시작할 때 돌고, 돌 때마다 npm의 최신판(tdd-guard@latest)을 받아 실행한다. 세션을 시작할 때 프로젝트의 .claude/tdd-guard/data/ 아래에 규칙 파일이 없으면 만든다. 메시지로 tdd-guard on 이나 tdd-guard off 를 치면 켜고 끈다. 수정이 규칙에 맞는지를 다른 클로드 모델에게 물어봐서 사용량이 더 든다. 설정 명령(/tdd-guard:setup)은 테스트 결과를 넘겨주는 패키지를 깔고 테스트 설정 파일을 고친다. 권한 확인을 대신 허락하는 훅과 MCP 설정은 없다

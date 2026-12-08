@@ -5,7 +5,6 @@ kind: method
 categories: [infra]
 verdict: recommended
 evidence: multiple
-tried: 조사만 함
 summary: 클로드에게 클라우드나 테라폼 일을 시킬 때, 바꾸거나 지울 수 없는 열쇠만 주고, 바꾸는 단계(apply, destroy)는 사람이나 배포 파이프라인이 하게 나누는 방법
 sources:
   - https://code.claude.com/docs/en/permissions.md

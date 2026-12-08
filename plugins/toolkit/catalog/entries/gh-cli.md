@@ -5,7 +5,6 @@ kind: method
 categories: [git]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: GitHub의 명령줄 도구(gh)를 깔고 로그인해 두면, 따로 연결 설정 없이 클로드가 변경 요청(PR)을 열고 검토 의견과 이슈를 읽는다. GitHub MCP 연결과의 차이도 정리
 sources:
   - https://code.claude.com/docs/en/best-practices.md
