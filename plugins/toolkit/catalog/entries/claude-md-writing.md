@@ -5,7 +5,6 @@ kind: method
 categories: [claude-config]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 세션마다 클로드가 읽는 프로젝트 안내문(CLAUDE.md)에 코드만 봐서는 알 수 없는 것만 200줄 안쪽으로 적고, 나머지는 규칙 파일·스킬·훅으로 옮기는 방법
 sources:
   - https://code.claude.com/docs/en/memory.md

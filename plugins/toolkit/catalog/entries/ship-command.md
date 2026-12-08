@@ -5,7 +5,6 @@ kind: method
 categories: [git]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 일을 마치고 /ship 한 번이면 클로드가 커밋, 푸시, 변경 요청(PR) 열기, 검토를 하고, 그 뒤 실패한 검사와 검토 의견을 고쳐 가며 PR을 지켜보는 기본 명령
 sources:
   - https://code.claude.com/docs/en/ship-command.md

@@ -5,7 +5,6 @@ kind: method
 categories: [teams]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 끝났다고 볼 조건을 적어 두면, 클로드가 멈출 때마다 다른 모델이 조건을 검사해서 안 채워졌으면 계속 일하게 하는 기본 명령
 sources:
   - https://code.claude.com/docs/en/goal.md

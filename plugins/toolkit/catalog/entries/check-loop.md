@@ -5,7 +5,6 @@ kind: method
 categories: [quality]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드가 "다 됐다"고 말하기 전에 테스트처럼 통과와 실패가 갈리는 검사를 스스로 돌리게 하고, 꼭 지킬 것은 자동 실행 규칙(훅)으로 강제하는 방법
 sources:
   - https://code.claude.com/docs/en/best-practices.md

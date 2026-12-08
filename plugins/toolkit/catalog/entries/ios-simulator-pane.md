@@ -6,7 +6,6 @@ categories: [app]
 signals: ["file:*.xcodeproj", "file:*.xcworkspace"]
 verdict: try
 evidence: official
-tried: 조사만 함
 summary: 맥용 클로드 데스크톱 앱에서 클로드가 아이폰 앱을 빌드해 화면 속 가짜 아이폰(시뮬레이터)에 띄우고, 직접 눌러 보며 고친 것을 확인하게 하는 기본 기능
 sources:
   - https://code.claude.com/docs/en/desktop-ios-simulator.md

@@ -21,7 +21,6 @@ from research import (  # noqa: E402
     SHOWN,
     SOURCES,
     ResearchError,
-    _used_warning,
     catalog_plugin_ids,
     changelog_page,
     changelog_versions,
@@ -74,7 +73,7 @@ def market(names, renames=None, source="official", description="설명", plugins
 
 def entry(id, categories, install=None, verdict="watch", checked="2026-12-07", name=None):
     e = {"id": id, "name": name or id, "kind": "plugin" if install else "method", "categories": categories,
-         "verdict": verdict, "evidence": "multiple", "tried": "조사만 함", "summary": f"{id} 설명",
+         "verdict": verdict, "evidence": "multiple", "summary": f"{id} 설명",
          "sources": [f"https://example.com/{id}"], "checked": checked}
     if install:
         e.update({"install": install, "grants": "없음", "scope": "user"})
@@ -478,10 +477,7 @@ class ChangesTest(unittest.TestCase):
         self.entries = self.root / "plugins" / "toolkit" / "catalog" / "entries"
         self.entries.mkdir(parents=True)
         self.git("init", "-q", "-b", "main")
-        used = entry("used", ["docs"], verdict="recommended")
-        used["tried"] = "써 봄 (2026-12-01)"
-        used2 = dict(used, id="used2", name="used2")
-        for e in (entry("keep", ["docs"]), entry("change", ["docs"]), entry("drop", ["docs"], verdict="recommended"), used, used2):
+        for e in (entry("keep", ["docs"]), entry("change", ["docs"]), entry("drop", ["docs"], verdict="recommended")):
             (self.entries / f"{e['id']}.md").write_text(entry_text(e), encoding="utf-8")
         (self.entries.parent / "README.md").write_text("표\n", encoding="utf-8")
         (self.root / "reports").mkdir()
@@ -545,31 +541,6 @@ class ChangesTest(unittest.TestCase):
         self.assertIn("그 밖에 바뀐 파일: `reports/research-state.json` (지움)", text)
         self.assertIn("그 밖에 바뀐 파일: `reports/research-notes.md` (추가)", text)
         self.assertNotIn("조사 기록", text)
-
-    def test_changes_warns_on_used_entries(self):
-        (self.entries / "used.md").unlink()
-        lowered = entry("used2", ["docs"], verdict="watch")
-        lowered["tried"] = "써 봄 (2026-12-01)"
-        (self.entries / "used2.md").write_text(entry_text(lowered), encoding="utf-8")
-        text = changes("main", subprocess.run, root=self.root)
-        [deleted] = [l for l in text.splitlines() if "`used`" in l]
-        [changed] = [l for l in text.splitlines() if "`used2`" in l]
-        for line in (deleted, changed):
-            self.assertIn("⚠", line)
-            self.assertIn("써 봄 (2026-12-01)", line)
-        raised = entry("change", ["docs"], verdict="recommended")
-        (self.entries / "change.md").write_text(entry_text(raised), encoding="utf-8")
-        [plain] = [l for l in changes("main", subprocess.run, root=self.root).splitlines() if "`change`" in l]
-        self.assertNotIn("⚠", plain)
-
-    def test_used_warning_counts_try_to_watch_as_lowering(self):
-        tried = "써 봄 (2026-12-01)"
-        old = {"verdict": "try", "tried": tried}
-        self.assertIn("판단을 낮췄다", _used_warning(old, {"verdict": "watch", "tried": tried}))
-        self.assertEqual(_used_warning(old, {"verdict": "recommended", "tried": tried}), "")
-        self.assertIn(
-            "판단을 낮췄다", _used_warning({"verdict": "recommended", "tried": tried}, {"verdict": "try", "tried": tried})
-        )
 
     def test_changes_with_nothing_and_bad_base(self):
         self.assertEqual(changes("main", subprocess.run, root=self.root), "- 바뀐 설명 파일 없음")

@@ -5,7 +5,6 @@ kind: method
 categories: [security, infra]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드가 실행하는 터미널 명령이 프로젝트 폴더 밖에 쓰지 못하게 하고, 허락하지 않은 사이트로 가는 접속을 걸러 내도록 운영체제 수준에서 울타리를 치는 기본 기능
 sources:
   - https://code.claude.com/docs/en/sandboxing.md

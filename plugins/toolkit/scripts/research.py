@@ -50,7 +50,6 @@ OTHER_PATHS = ("plugins/toolkit/catalog", "reports")
 RECORD_REPORT = re.compile(r"reports/research-\d{4}-\d{2}-\d{2}(?:-\d+)?\.md")
 RECORD_STATE = "reports/research-state.json"
 STATUS_WORDS = {"A": "추가", "D": "지움"}
-UNTRIED = "조사만 함"
 SCAN_LIMIT = 29000   # 명령 결과가 대화에 그대로 실리는 한도(3만 자) 아래
 PAGE_LIMIT = 20000   # 바뀐 기록 한 쪽
 WATCHED_SHOWN = 30
@@ -419,28 +418,6 @@ def _show(value) -> str:
     return str(value)
 
 
-def _used(entry: dict) -> bool:
-    tried = entry.get("tried")
-    return isinstance(tried, str) and bool(tried) and tried != UNTRIED
-
-
-def _used_warning(old: dict, new: dict | None) -> str:
-    """써 본 기록이 있는 설명 파일을 지우거나, 판단을 낮추거나, 써 본 기록을 바꿨으면 눈에 띄게 알린다."""
-    if not _used(old):
-        return ""
-    tried = old["tried"]
-    if new is None:
-        return f" ⚠ 써 본 기록이 있는 설명 파일을 지웠다(tried: {tried}). 지우지 않는 규칙이다"
-    problems = []
-    if catalog.VERDICT_RANK.get(new.get("verdict"), -1) < catalog.VERDICT_RANK.get(old.get("verdict"), -1):
-        problems.append("판단을 낮췄다")
-    if new.get("tried") != tried:
-        problems.append("써 본 기록(tried)을 바꿨다")
-    if not problems:
-        return ""
-    return f" ⚠ 써 본 기록이 있는 설명 파일의 {', '.join(problems)}(tried: {tried}). 제안만 하는 규칙이다"
-
-
 def changes(base: str, runner, root: Path = Path(".")) -> str:
     """base와 지금 작업 폴더(커밋 안 한 것, 새 파일 포함)의 차이를 마크다운 줄로.
 
@@ -486,7 +463,7 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
                 lines.append(f"- 추가: `{entry_id}` ({_show(new.get('verdict'))}, 분야 {_show(new.get('categories'))})")
             elif status == "D":
                 old = catalog.parse_entry_text(git("show", f"{base}:{path}"), Path(path))
-                lines.append(f"- 지움: `{entry_id}` (지우기 전 {_show(old.get('verdict'))}){_used_warning(old, None)}")
+                lines.append(f"- 지움: `{entry_id}` (지우기 전 {_show(old.get('verdict'))})")
             else:
                 old = catalog.parse_entry_text(git("show", f"{base}:{path}"), Path(path))
                 new = catalog.parse_entry(Path(root) / path)
@@ -496,7 +473,7 @@ def changes(base: str, runner, root: Path = Path(".")) -> str:
                     if _show(old.get(key)) != _show(new.get(key))
                 ]
                 detail = " / ".join(diffs) if diffs else "verdict·install·categories는 그대로"
-                lines.append(f"- 고침: `{entry_id}` — {detail}{_used_warning(old, new)}")
+                lines.append(f"- 고침: `{entry_id}` — {detail}")
         except (catalog.EntryError, OSError, UnicodeDecodeError) as error:
             lines.append(f"- {status}: `{entry_id}` (읽지 못함: {error})")
     lines += [f"- 그 밖에 바뀐 파일: `{path}` ({STATUS_WORDS.get(status, '고침')})" for status, path in others]

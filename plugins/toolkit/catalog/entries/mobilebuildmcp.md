@@ -6,7 +6,6 @@ categories: [app]
 signals: ["file:*.xcodeproj", "file:*.xcworkspace"]
 verdict: recommended
 evidence: multiple
-tried: 조사만 함
 summary: 클로드가 Xcode 창을 열지 않고도 아이폰·맥 앱을 빌드하고, 테스트를 돌리고, 시뮬레이터에 띄워 눌러 볼 수 있게 해 주는 MCP 도구. Sentry라는 회사가 관리한다
 install: claude mcp add MobileBuildMCP -- npx -y mobilebuildmcp@latest mcp
 grants: 빌드, 테스트, 시뮬레이터와 실제 기기 다루기, 화면 누르기와 캡처, 디버거 붙이기 도구가 생긴다. 띄울 때마다 npm에서 가장 새 판을 받아 내 맥에서 돌린다. 도구 자체가 고장 났을 때의 오류 보고를 기본으로 Sentry에 보낸다(MOBILEBUILDMCP_SENTRY_DISABLED=true 로 끈다). MCP 서버가 붙을 때마다 도구 쓰는 법을 적은 안내문(서버 안내문)을 클로드에게 넣어 준다(그래서 Claude Code에는 사용 안내 스킬이 따로 없어도 된다고 문서에 적혀 있다). 플러그인이 아니라 MCP 서버 하나만 등록하는 것이라 훅은 없다. mobilebuildmcp init 을 따로 돌리면 찾아낸 AI 도구들의 스킬 폴더에 사용 안내 스킬을 넣는다

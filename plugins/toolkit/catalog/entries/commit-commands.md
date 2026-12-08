@@ -5,7 +5,6 @@ kind: plugin
 categories: [git]
 verdict: rejected
 evidence: official
-tried: 조사만 함
 summary: 커밋 하나 만들기(/commit), 커밋·푸시·변경 요청(PR) 열기를 한 번에 하기(/commit-push-pr), 지워진 브랜치 치우기(/clean_gone) 명령 셋을 더하는 Anthropic 공식 플러그인
 install: claude plugin install commit-commands@claude-plugins-official
 grants: 명령 셋이 생긴다(/commit, /commit-push-pr, /clean_gone). 자동 실행 규칙(훅)과 바깥 연결은 없고 부를 때만 동작한다. 명령이 도는 동안에는 git add·commit·push와 gh pr create를 묻지 않고 실행하도록 미리 허락돼 있다

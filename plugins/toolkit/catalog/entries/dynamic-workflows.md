@@ -5,7 +5,6 @@ kind: method
 categories: [teams]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 일꾼 수십 명에게 일을 나눠 주고 결과를 서로 검사시키는 순서를 클로드가 스크립트로 써서 돌리고, 잘 되면 명령으로 저장해 다시 쓰는 기본 기능
 sources:
   - https://code.claude.com/docs/en/workflows.md

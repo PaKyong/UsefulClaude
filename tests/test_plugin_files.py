@@ -129,8 +129,8 @@ class SkillFilesTest(unittest.TestCase):
 
     def test_research_skill_guards(self):
         text = RESEARCH_SKILL.read_text(encoding="utf-8")
-        for needed in ("git branch --no-merged main", "조사만 함", "research.py changes --base main",
-                       "묻지 않는다", "research.py record", "--state-id", "⚠"):
+        for needed in ("git branch --no-merged main", "research.py changes --base main",
+                       "묻지 않는다", "research.py record", "--state-id"):
             self.assertIn(needed, text)
 
 if __name__ == "__main__":

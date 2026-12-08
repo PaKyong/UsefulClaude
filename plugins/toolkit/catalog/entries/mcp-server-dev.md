@@ -5,7 +5,6 @@ kind: plugin
 categories: [ai-app]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드가 쓸 도구를 내가 직접 만들 때(MCP 서버 만들기) 무엇을 어떤 모양으로 만들지 먼저 묻고, 그에 맞는 뼈대를 잡아 주는 Anthropic 공식 스킬 3개 묶음
 install: claude plugin install mcp-server-dev@claude-plugins-official
 grants: 스킬 3개(build-mcp-server, build-mcp-app, build-mcpb)가 생긴다. MCP 서버를 만들자고 하면 클로드가 알아서 읽는다. 자동 실행 규칙(훅)과 MCP 서버 설정은 없다. 스킬을 쓰면 클로드가 Anthropic 문서(claude.com/docs/llms-full.txt)를 내려받아 읽도록 적혀 있다

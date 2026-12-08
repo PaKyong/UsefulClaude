@@ -5,7 +5,6 @@ kind: tool
 categories: [git]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: GitHub의 변경 요청(PR)이나 이슈 댓글에 @claude라고 쓰면 GitHub 서버에서 클로드가 돌아 코드를 읽고, 고치고, 커밋을 올리게 하는 Anthropic의 공식 연결
 install: 클로드 코드 세션에서 /install-github-app (저장소 관리자 권한과 gh 로그인이 필요하다)
 grants: GitHub에 Claude 앱을 깔아 코드·이슈·PR·작업 파일 등에 읽기·쓰기 권한을 주고, 저장소에 인증 비밀값과 작업 파일 둘을 넣는다(@claude에 답하는 claude.yml, PR을 검토하는 claude-code-review.yml. 설치할 때 둘 다 골라져 있다). 그 뒤로 누가 @claude를 부를 때마다 GitHub 서버에서 클로드가 돈다. 검토 작업 파일을 빼지 않았다면 PR이 열리거나 고쳐질 때마다 아무도 부르지 않아도 돈다. 돌 때마다 사용량이 나간다

@@ -5,7 +5,6 @@ kind: plugin
 categories: [planning]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 명령 하나로 요구 확인, 코드 살펴보기, 질문, 설계안 비교, 구현, 검토까지 일곱 단계를 차례로 밟게 하는 Anthropic 공식 플러그인
 install: claude plugin install feature-dev@claude-plugins-official
 grants: 명령 하나(/feature-dev)와 일꾼 역할 셋(코드 살피기, 설계, 검토)이 생긴다. 훅과 MCP 설정은 없고 부를 때만 동작한다. 한 번 돌리면 일꾼을 7~9번 띄워서 사용량이 더 든다

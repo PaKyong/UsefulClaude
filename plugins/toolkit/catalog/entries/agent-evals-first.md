@@ -5,7 +5,6 @@ kind: method
 categories: [ai-app]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: AI를 부르는 앱이나 에이전트를 고치기 전에, 실제 실패 사례 20~50개로 "시험 문제와 채점 방법"(평가 세트)을 먼저 만들고 고칠 때마다 다시 돌려 보는 방법
 sources:
   - https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents

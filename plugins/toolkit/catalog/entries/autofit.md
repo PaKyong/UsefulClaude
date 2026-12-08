@@ -5,7 +5,6 @@ kind: plugin
 categories: [data-ml]
 verdict: watch
 evidence: single
-tried: 조사만 함
 summary: CSV 같은 표 데이터로 고객 이탈, 수요, 가격 같은 값을 맞히는 모델을 클로드가 뒤에서 실험을 여러 번 돌려 만들어 주는 플러그인. Prior Labs의 TabPFN-4 모델을 그 회사 API로 쓴다
 install: claude plugin marketplace add PriorLabs/autofit 다음에 claude plugin install autofit@priorlabs (먼저 uv 0.11 이상과 Prior Labs 계정이 있어야 한다. 프로젝트 하나에만 깔려면 둘째 명령 끝에 --scope project 를 붙인다. 깐 뒤 클로드 안에서 /reload-plugins 와 /af login 을 친다)
 grants: 세션을 열 때마다 자동 실행 규칙(훅)이 돈다. 처음에는 uv로 파이썬 패키지를 내려받아 플러그인 데이터 폴더에 깔고, 매번 autofit 명령을 그 세션의 명령 경로 맨 앞에 넣고 ~/.autofit/bin에 바로가기 링크를 만든다. MCP 서버 둘이 생긴다: 내 컴퓨터에서 도는 autofit 도구, Prior Labs 문서 검색 서버(docs.priorlabs.ai, 바깥 연결). 스킬 1개, /af 명령, 클로드 코드 화면 확장(옆 창, 승인 카드, 입력창 아래 표시)이 생기고, 실행을 따라가는 동안에는 내가 보내는 메시지에 진행 상황을 덧붙여 클로드에게 넘기고, 클로드가 쉬고 있을 때 실험이 승인을 기다리거나 실행이 끝나면 플러그인이 스스로 메시지를 보내 클로드를 움직인다(그만큼 사용량이 든다). 승인 카드가 떠 있는 동안에는 클로드가 사용자에게 객관식으로 묻는 도구를 막는다. 돌리면 클로드 코드를 하나 더 뒤에서 띄워(내 로그인, 기본 Opus 5.5) 셸 명령과 파이썬을 묻지 않고 실행하게 하고, 표의 행을 TabPFN API로 보낸다. 클로드 사용량과 TabPFN API 사용량이 따로 든다

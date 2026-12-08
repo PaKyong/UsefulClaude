@@ -5,7 +5,6 @@ kind: plugin
 categories: [claude-config]
 verdict: rejected
 evidence: official
-tried: 조사만 함
 summary: "rm -rf를 쓰면 경고해 줘" 같은 말을 규칙 파일로 바꿔서, 클로드가 명령을 실행하거나 파일을 고치기 전에 경고하거나 막게 하는 Anthropic 공식 플러그인. 지금은 기본 기능과 겹친다
 install: claude plugin install hookify@claude-plugins-official
 grants: 도구를 쓰기 전과 후, 메시지를 보낼 때, 클로드가 멈출 때마다 파이썬 스크립트가 자동으로 돈다(규칙을 하나도 안 만들어도 돈다). /hookify 등 명령 4개, 스킬 1개, 대화 분석용 에이전트 1개가 생긴다. 막기(block) 규칙에 걸리면 도구 실행을 거부하고, 멈출 때 쓰는 규칙은 클로드가 멈추지 못하게 할 수 있다. 훅이 대화 기록 파일을 읽는다. /hookify 는 프로젝트의 .claude/ 아래에 hookify.*.local.md 규칙 파일을 만든다. 바깥 연결과 권한 확인을 대신 허락하는 훅은 없다

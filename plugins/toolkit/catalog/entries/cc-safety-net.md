@@ -5,7 +5,6 @@ kind: plugin
 categories: [security, infra]
 verdict: watch
 evidence: single
-tried: 조사만 함
 summary: 클로드가 도구를 쓰기 직전에 끼어들어 되돌릴 수 없는 명령(강제 푸시, 통째로 지우기 등)과 비밀 파일 읽기를 정해진 규칙으로 막는 커뮤니티 플러그인
 install: 터미널에서 npx -y cc-safety-net@latest install --claude-code (만든 사람의 플러그인 목록 cc-marketplace 를 더하고 플러그인을 컴퓨터 전체 범위로 깐다. Node.js 22 이상 필요)
 grants: 자동 실행 규칙(훅) 하나가 생긴다. 클로드가 도구를 쓸 때마다(터미널 명령뿐 아니라 모든 도구) 프로그램이 먼저 돌아서, 규칙에 걸리면 거절하거나 사람에게 묻게 한다. 판정 기록을 ~/.cc-safety-net/logs 에 남긴다. 부를 때만 쓰는 스킬이 하나 생긴다. MCP 서버는 없다. 만든 쪽 설명으로는 훅 자체는 바깥과 통신하지 않고 AI도 부르지 않는다. 다만 설치, 점검(doctor), 설정 화면 명령은 새 판이 있는지 npm 서버에 물어본다

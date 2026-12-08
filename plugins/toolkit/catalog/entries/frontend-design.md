@@ -5,7 +5,6 @@ kind: plugin
 categories: [web]
 verdict: recommended
 evidence: multiple
-tried: 이 컴퓨터에 설치돼 있음. 평가는 아직 없음
 summary: 클로드가 만드는 화면이 어디서 본 듯한 "AI가 만든 티"가 덜 나게 디자인 방향을 잡아 주는 스킬
 install: claude plugin install frontend-design@claude-plugins-official
 grants: 스킬 하나가 생긴다. 화면을 만드는 작업이면 클로드가 알아서 읽는다. 자동으로 도는 프로그램이나 바깥 연결은 없다

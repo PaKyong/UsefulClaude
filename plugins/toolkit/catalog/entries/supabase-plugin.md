@@ -6,7 +6,6 @@ categories: [web]
 signals: ["package:@supabase/*", "package:supabase", "package:supabase_flutter", "file:supabase/config.toml"]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 웹 서비스의 뒤쪽(데이터베이스, 로그인, 파일 저장)을 통째로 빌려 쓰는 서비스 Supabase에 클로드를 연결해서, 표를 만들고 SQL을 돌리는 일을 대화로 시키게 해 주는 플러그인
 install: claude plugin install supabase@claude-plugins-official
 grants: Supabase가 운영하는 바깥 서버(mcp.supabase.com)에 연결하는 MCP 설정과 스킬 2개가 생긴다. 처음 쓸 때 브라우저로 로그인해서 접근할 조직을 고른다. 플러그인에 든 주소에는 읽기 전용 옵션도 프로젝트 하나로 좁히는 옵션도 붙어 있지 않다. 문서대로라면 허락한 조직의 프로젝트 전체에, 쓰기도 되는 상태로 연결된다. 저장소 맨 위에 훅과 명령 폴더는 없다

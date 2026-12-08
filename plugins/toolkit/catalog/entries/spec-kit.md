@@ -5,7 +5,6 @@ kind: tool
 categories: [planning]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 요구사항 문서, 설계, 작업 목록을 정해진 순서로 파일로 만들고 그 파일대로 구현하게 하는, GitHub가 만든 무료 도구 묶음
 install: uv tool install specify-cli 로 깐 뒤 specify init 프로젝트이름 --integration claude
 grants: 프로젝트에 speckit- 으로 시작하는 스킬 여러 개(.claude/skills/)와 .specify/ 폴더(스크립트 포함)가 생긴다. 스킬 설명은 늘 클로드에게 실린다. 기본 설치는 훅을 만들지 않고 CLAUDE.md도 건드리지 않는다. 확장 기능을 더 깔면 .claude/settings.json에 자동 실행 규칙(훅)이, CLAUDE.md에 관리 구역이 생길 수 있다

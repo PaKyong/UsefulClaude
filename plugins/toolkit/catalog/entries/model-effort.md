@@ -5,7 +5,6 @@ kind: method
 categories: [claude-config]
 verdict: try
 evidence: official
-tried: 조사만 함
 summary: 어떤 모델을 쓸지(/model)와 얼마나 꼼꼼히 생각하게 할지(/effort)를 고르는 기본 명령. 평소에는 기본값 그대로 두고 어려운 일에만 올리라는 것이 공식 권고다
 sources:
   - https://code.claude.com/docs/en/model-config.md

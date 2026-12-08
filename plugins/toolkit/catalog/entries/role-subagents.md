@@ -5,7 +5,6 @@ kind: method
 categories: [teams]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 프로젝트 안에 "검토 담당", "API 담당" 같은 역할별 일꾼을 파일로 만들어 두고, 역할마다 쓸 도구와 스킬을 따로 정해 주는 방법
 sources:
   - https://code.claude.com/docs/en/sub-agents.md

@@ -5,7 +5,6 @@ kind: method
 categories: [teams]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 계획 파일에서 작업 하나만 골라 끝내고 종료하는 클로드를 스크립트로 계속 새로 띄워서, 대화가 쌓이지 않게 긴 일을 맡기는 방법
 sources:
   - https://ghuntley.com/ralph/

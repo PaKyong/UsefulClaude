@@ -36,7 +36,6 @@ def entry(id, **changes):
         "categories": ["planning"],
         "verdict": "watch",
         "evidence": "multiple",
-        "tried": "조사만 함",
         "summary": "요약",
         "install": f"claude plugin install {id}@claude-plugins-official",
         "grants": "없음",

@@ -6,7 +6,6 @@ categories: [infra]
 signals: ["package:@sentry/*", "package:sentry-sdk", "package:sentry_flutter"]
 verdict: try
 evidence: official
-tried: 조사만 함
 summary: 오류 추적 서비스 Sentry에 쌓인 실제 사용자 화면의 오류 기록과 호출 흐름을 클로드가 직접 찾아 읽고 원인을 좇게 해 주는, Sentry가 만든 공식 플러그인
 install: claude plugin install sentry@claude-plugins-official
 grants: Sentry가 운영하는 원격 MCP 서버(mcp.sentry.dev)에 연결한다. 처음 쓸 때 브라우저로 Sentry 계정 로그인(OAuth)을 한다. 연결 주소에 사용 출처 표시(utm_source=plugin)가 붙어 Sentry가 플러그인 경유 사용량을 센다. 스킬이 생긴다(시작하기, 코드에 Sentry 심기, 오류 조사, 알림 만들기 등). 훅과 끼워 넣는 안내문은 저장소에서 찾지 못했다

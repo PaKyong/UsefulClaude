@@ -5,7 +5,6 @@ kind: tool
 categories: [security]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 비밀번호, API 키, 토큰 같은 비밀값이 커밋이나 파일에 섞여 들어갔는지 정해진 규칙으로 찾아내는 무료 명령줄 도구. 커밋 직전에 자동으로 돌게 걸어 둘 수 있다
 install: 릴리스 페이지의 실행 파일이나 brew install gitleaks 로 깐다. 프로젝트에 .pre-commit-config.yaml 을 두고 pre-commit install 을 실행하면 커밋할 때마다 돈다
 grants: 클로드에는 아무것도 더하지 않는다. git 커밋 훅으로 걸어 두면 사람이 커밋하든 클로드가 커밋하든 커밋 직전에 한 번 돈다. AI를 부르지 않는다. 바깥으로 무엇을 보내는지는 문서에서 확인하지 못함

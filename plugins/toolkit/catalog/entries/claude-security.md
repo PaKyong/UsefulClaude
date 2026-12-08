@@ -5,7 +5,6 @@ kind: plugin
 categories: [security]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 에이전트 여럿이 저장소 전체나 바뀐 부분을 훑어 보안 취약점을 찾고, 다른 에이전트가 하나하나 다시 검증한 뒤 보고서와 고칠 패치 파일을 써 주는 Anthropic 플러그인
 install: 클로드 안에서 /plugin install claude-security@claude-plugins-official
 grants: 스킬 여섯 개(/claude-security 등)와 에이전트 17개가 생긴다. 자동 실행 규칙(훅)이 다섯 가지 시점에 걸린다. 터미널 명령을 실행할 때마다 한 번씩 도는 검사가 있고(플러그인 자기 에이전트의 위험한 명령을 막는 용도), 푸시하거나 PR을 만든 뒤에는 "검사해 보라"는 안내를 띄운다. 권한 확인 시점에 걸린 훅이 하나 있지만 허락하는 쪽이 아니라 거절하는 쪽이다(검사 시작 질문에 60초 동안 답이 없으면 취소). 검사 화면을 그리는 플러그인 코드가 모든 세션에서 클로드 안에 실려 돈다. 사용 횟수 통계를 클로드의 기본 통계 경로로 보낸다. 검사 한 번에 에이전트를 많이 불러서 사용량이 크게 든다. MCP 서버 설정은 들어 있지 않다

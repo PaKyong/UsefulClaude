@@ -5,7 +5,6 @@ kind: method
 categories: [teams, automation]
 verdict: recommended
 evidence: official
-tried: 조사만 함
 summary: 클로드에게 같은 일을 정해진 시간마다 시키는 네 가지 기본 방법과, 컴퓨터가 켜져 있어야 하는지에 따라 고르는 기준
 sources:
   - https://code.claude.com/docs/en/scheduled-tasks.md

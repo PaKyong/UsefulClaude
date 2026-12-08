@@ -5,7 +5,6 @@ kind: tool
 categories: [app]
 verdict: try
 evidence: single
-tried: 조사만 함
 summary: 클로드가 아이폰 시뮬레이터, 안드로이드 에뮬레이터, 실제 폰에서 앱을 열고 화면에 무엇이 있는지 읽고 누르며 확인하게 해 주는 명령줄 도구. iOS와 안드로이드를 같은 명령으로 다룬다
 install: npm install -g agent-device@latest 다음에 agent-device doctor. 사용 안내 스킬은 npx skills add callstack/agent-device
 grants: 터미널에 agent-device 라는 명령이 생긴다. 스킬을 깔면 사용 안내 스킬이 생긴다. MCP 도구로 쓰려면 따로 등록한다(claude mcp add --transport stdio --scope project agent-device -- agent-device mcp). 만든 곳의 안내는 프로젝트 CLAUDE.md에 규칙 글을 붙여 넣으라고 한다. 명령을 사람이 직접 칠 때 npm에 새 판이 있는지 확인한다(AGENT_DEVICE_NO_UPDATE_NOTIFIER=1 로 알림을 끈다). 명령을 받아 도는 뒤쪽 프로그램은 내 컴퓨터 안(127.0.0.1)에서만 연결을 받는다. 사용 기록을 보내는지는 만든 곳의 보안 문서에 언급이 없다. 맥 앱을 다루려면 맥의 손쉬운 사용 권한이 필요하다

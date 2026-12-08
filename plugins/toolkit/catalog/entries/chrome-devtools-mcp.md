@@ -5,7 +5,6 @@ kind: plugin
 categories: [web]
 verdict: recommended
 evidence: multiple
-tried: 조사만 함
 summary: 페이지가 왜 느린지, 어떤 요청이 실패했는지, 콘솔에 무슨 오류가 났는지를 클로드가 크롬 개발자 도구로 직접 재서 찾게 해 주는 구글 크롬 쪽 도구
 install: claude plugin install chrome-devtools-mcp@claude-plugins-official
 grants: 크롬을 띄워 다루는 MCP 서버 하나와 스킬 묶음이 생긴다(공식 목록이 고정한 판에는 7개, 저장소 최신 판에는 8개). 서버는 npm에서 chrome-devtools-mcp 꾸러미(공식 목록 기준 1.11.0)를 받아 내 컴퓨터에서 돈다. 띄운 크롬은 기본으로 같은 프로필 폴더(~/.cache/chrome-devtools-mcp/chrome-profile)를 계속 써서 로그인 같은 상태가 다음에도 남을 수 있다. 클로드가 페이지 안에서 아무 자바스크립트나 돌릴 수 있고, 내 컴퓨터의 자바스크립트 파일을 읽어 돌리거나 파일을 웹 페이지에 올릴 수도 있으며, file: 주소로 내 파일을 브라우저에 여는 것이 기본으로 허용돼 있다. 바깥 연결로는 사용 통계를 구글로 보내는 것이 기본으로 켜져 있고(CI 환경 변수가 있으면 꺼짐), 성능 도구는 잰 페이지 주소를 구글의 실사용 통계 서비스(CrUX)에 보낼 수 있으며, 새 판이 있는지 npm에 주기적으로 물어본다. 저장소에 훅, 명령, 에이전트 폴더는 없다

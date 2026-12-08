@@ -5,7 +5,6 @@ kind: tool
 categories: [planning]
 verdict: watch
 evidence: multiple
-tried: 조사만 함
 summary: 분석가, 기획자, 설계자, 개발자 같은 역할을 맡은 AI들이 차례로 요구 정리, 설계, 작업 나누기, 구현을 하게 하는 큰 틀의 개발 방식 묶음
 install: 프로젝트 폴더에서 npx bmad-method install -m method -t claude-code -y
 grants: 스킬 폴더 26개(기록용 2개를 빼면 쓰는 것은 24개)와 프로젝트 안에 _bmad/, _bmad-output/ 폴더가 생긴다. 이 두 묶음에서 훅과 MCP 설정은 찾지 못했다. bmad 스킬을 부르면 첫 차례에 점검 스크립트를 돌리고 기본으로 새 판이 있는지 바깥에 확인한다. 업데이트를 부탁하면 되묻지 않고 npx skills update를 실행한다. 깐 뒤 설정 단계(bmad setup)를 한 번 돌려야 한다

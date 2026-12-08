@@ -5,7 +5,6 @@ kind: method
 categories: [teams]
 verdict: watch
 evidence: official
-tried: 조사만 함
 summary: 클로드 세션 하나가 팀장이 되어 팀원 세션 여럿을 띄우고, 팀원끼리 직접 메시지를 주고받으며 일을 나눠 하는 실험 기능
 sources:
   - https://code.claude.com/docs/en/agent-teams.md
@@ -26,7 +25,7 @@ checked: 2026-12-04
 - 팀원끼리 **직접 메시지를 주고받는다.** 서브에이전트는 맡긴 쪽에 결과만 돌려준다.
 - **할 일 목록을 같이 쓴다.** 팀원이 일을 하나 끝내면 다음 일을 스스로 집어 간다.
 
-켜는 법은 설정 파일에 환경 변수 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`를 `1`로 적는 것이다. 이 저장소 규칙으로는 실제 설정 파일을 사람이 고친다.
+켜는 법은 설정 파일에 환경 변수 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`를 `1`로 적는 것이다. 클로드가 할 수 있는 일이 넓어지는 설정이니, 클로드에게 맡기지 말고 사람이 직접 적는 편이 안전하다.
 
 ## 언제 쓰나
 
