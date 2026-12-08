@@ -3,6 +3,7 @@ id: xcode-plugin
 name: xcode (애플이 만든 Xcode 플러그인)
 kind: plugin
 categories: [app]
+signals: ["file:*.xcodeproj", "file:*.xcworkspace"]
 verdict: watch
 evidence: single
 tried: 조사만 함

@@ -3,6 +3,7 @@ id: godot-mcp
 name: Godot MCP (클로드가 Godot 게임 엔진을 다루게 하는 도구)
 kind: mcp
 categories: [game]
+signals: ["file:project.godot"]
 verdict: watch
 evidence: single
 tried: 조사만 함

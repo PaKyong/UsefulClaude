@@ -3,6 +3,7 @@ id: mobilebuildmcp
 name: MobileBuildMCP (옛 이름 XcodeBuildMCP)
 kind: mcp
 categories: [app]
+signals: ["file:*.xcodeproj", "file:*.xcworkspace"]
 verdict: recommended
 evidence: multiple
 tried: 조사만 함

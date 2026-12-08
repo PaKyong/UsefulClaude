@@ -3,6 +3,7 @@ id: vercel-plugin
 name: Vercel 플러그인 (Vercel 배포를 클로드로 다루기)
 kind: plugin
 categories: [infra]
+signals: ["file:vercel.json", "package:vercel", "package:@vercel/analytics", "package:@vercel/speed-insights"]
 verdict: watch
 evidence: official
 tried: 조사만 함

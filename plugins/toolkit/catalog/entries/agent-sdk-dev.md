@@ -3,6 +3,7 @@ id: agent-sdk-dev
 name: Claude Agent SDK와 agent-sdk-dev 플러그인
 kind: plugin
 categories: [ai-app]
+signals: ["package:@anthropic-ai/claude-agent-sdk", "package:claude-agent-sdk"]
 verdict: try
 evidence: official
 tried: 조사만 함

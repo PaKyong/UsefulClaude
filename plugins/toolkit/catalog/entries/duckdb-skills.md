@@ -3,6 +3,7 @@ id: duckdb-skills
 name: duckdb-skills (데이터 파일을 DuckDB로 바로 살펴보기)
 kind: plugin
 categories: [data-ml]
+signals: ["package:duckdb", "package:@duckdb/*", "file:*.duckdb"]
 verdict: watch
 evidence: multiple
 tried: 조사만 함

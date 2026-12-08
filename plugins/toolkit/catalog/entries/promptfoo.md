@@ -3,6 +3,7 @@ id: promptfoo
 name: promptfoo (AI 앱을 시험 문제로 채점하는 도구)
 kind: tool
 categories: [ai-app]
+signals: ["package:promptfoo", "file:promptfooconfig.yaml"]
 verdict: watch
 evidence: multiple
 tried: 조사만 함

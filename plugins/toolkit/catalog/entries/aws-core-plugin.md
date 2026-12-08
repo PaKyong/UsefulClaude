@@ -3,6 +3,7 @@ id: aws-core-plugin
 name: aws-core (AWS 공식 플러그인, Agent Toolkit for AWS)
 kind: plugin
 categories: [infra]
+signals: ["package:@aws-sdk/*", "package:aws-sdk", "package:boto3", "package:aws-cdk-lib", "file:cdk.json"]
 verdict: watch
 evidence: official
 tried: 조사만 함

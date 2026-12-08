@@ -3,6 +3,7 @@ id: langfuse-skills
 name: Langfuse 스킬 (langfuse 플러그인)
 kind: plugin
 categories: [ai-app]
+signals: ["package:langfuse", "package:@langfuse/*"]
 verdict: watch
 evidence: single
 tried: 조사만 함

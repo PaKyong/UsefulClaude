@@ -3,6 +3,7 @@ id: android-cli
 name: Android CLI와 Android 스킬 (구글)
 kind: tool
 categories: [app]
+signals: ["file:AndroidManifest.xml"]
 verdict: try
 evidence: single
 tried: 조사만 함

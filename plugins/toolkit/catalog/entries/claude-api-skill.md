@@ -3,6 +3,7 @@ id: claude-api-skill
 name: /claude-api (클로드 API 참고 자료 스킬)
 kind: method
 categories: [ai-app]
+signals: ["package:@anthropic-ai/sdk", "package:anthropic"]
 verdict: recommended
 evidence: official
 tried: 조사만 함

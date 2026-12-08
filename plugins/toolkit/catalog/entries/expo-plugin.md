@@ -3,6 +3,7 @@ id: expo-plugin
 name: expo (Expo가 만든 공식 플러그인)
 kind: plugin
 categories: [app]
+signals: ["package:expo", "file:eas.json"]
 verdict: try
 evidence: single
 tried: 조사만 함

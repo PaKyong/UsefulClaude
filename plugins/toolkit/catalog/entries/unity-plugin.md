@@ -3,6 +3,7 @@ id: unity-plugin
 name: Unity 공식 플러그인 (unity)
 kind: plugin
 categories: [game]
+signals: ["file:ProjectSettings/ProjectVersion.txt"]
 verdict: try
 evidence: official
 tried: 조사만 함

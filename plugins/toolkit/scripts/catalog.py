@@ -12,6 +12,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import scan
+
 KINDS = {
     "plugin": "플러그인",
     "skill": "스킬",
@@ -31,7 +33,7 @@ REQUIRED = (
     "tried", "summary", "sources", "checked",
 )
 TOOL_REQUIRED = ("install", "grants", "scope")
-LIST_KEYS = ("categories", "sources")
+LIST_KEYS = ("categories", "sources", "signals")
 MAX_PER_CATEGORY = 12
 MAX_RECOMMENDED = 3
 # 세팅 명령과 물어보기의 목록 출력이 분야가 다 차도 한도(3만 자) 안에 들게 하는 길이
@@ -104,6 +106,22 @@ def load_categories(path: Path) -> list[dict]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def validate_categories(categories: list[dict]) -> list[str]:
+    """categories.json의 단서(signals)를 검사한다. 단서는 프로젝트 종류 분야에만 적는다."""
+    errors: list[str] = []
+    for category in categories:
+        if "signals" not in category:
+            continue
+        cid, signals = category.get("id"), category["signals"]
+        if category.get("group") != "project":
+            errors.append(f"분야 '{cid}'는 공통 분야라 단서(signals)를 적지 않는다")
+        elif not isinstance(signals, list):
+            errors.append(f"분야 '{cid}': signals는 목록으로 적는다")
+        else:
+            errors.extend(f"분야 '{cid}': {problem}" for problem in scan.signal_problems(signals))
+    return errors
+
+
 def _choices(values) -> str:
     return ", ".join(sorted(values))
 
@@ -112,13 +130,13 @@ def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
     """설명 파일 하나의 문제를 한국어 문구로 돌려준다. 문제가 없으면 빈 목록."""
     errors: list[str] = []
 
-    # [가, 나] 꼴은 categories와 sources에만 쓴다. 다른 항목이 목록이면 아래 검사가 깨지므로 여기서 멈춘다.
+    # [가, 나] 꼴은 categories, sources, signals에만 쓴다. 다른 항목이 목록이면 아래 검사가 깨지므로 여기서 멈춘다.
     listed = [
         key for key, value in entry.items()
         if not key.startswith("_") and key not in LIST_KEYS and isinstance(value, list) and value
     ]
     if listed:
-        return [f"{key} 항목은 값 하나만 적는다 ([가, 나] 꼴은 categories와 sources에만 쓴다)" for key in listed]
+        return [f"{key} 항목은 값 하나만 적는다 ([가, 나] 꼴은 categories, sources, signals에만 쓴다)" for key in listed]
 
     for key in REQUIRED:
         if not entry.get(key):
@@ -147,6 +165,13 @@ def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
                 errors.append(
                     f"모르는 분야: {', '.join(unknown)} (쓸 수 있는 분야: {_choices(category_ids)})"
                 )
+
+    signals = entry.get("signals")
+    if signals:
+        if not isinstance(signals, list):
+            errors.append('signals는 목록으로 적는다 (["package:이름", "file:패턴"] 꼴)')
+        else:
+            errors.extend(scan.signal_problems(signals))
 
     if entry.get("verdict") == "recommended" and entry.get("evidence") == "single":
         errors.append("한 곳에서만 본 것은 추천으로 올릴 수 없다 (verdict를 try나 watch로 하거나 출처를 더 찾는다)")
@@ -230,6 +255,7 @@ def check_caps(entries: list[dict], categories: list[dict]) -> list[str]:
 def _load(catalog_dir: Path) -> tuple[list[dict], list[dict], list[str]]:
     categories = load_categories(catalog_dir / "categories.json")
     entries, errors = load_entries(catalog_dir / "entries", {c["id"] for c in categories})
+    errors.extend(validate_categories(categories))
     errors.extend(check_caps(entries, categories))
     return categories, entries, errors
 

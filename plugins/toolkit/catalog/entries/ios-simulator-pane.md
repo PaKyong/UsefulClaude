@@ -3,6 +3,7 @@ id: ios-simulator-pane
 name: iOS 시뮬레이터 창 (맥용 데스크톱 앱 기본 기능)
 kind: method
 categories: [app]
+signals: ["file:*.xcodeproj", "file:*.xcworkspace"]
 verdict: try
 evidence: official
 tried: 조사만 함

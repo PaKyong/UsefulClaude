@@ -3,6 +3,7 @@ id: phaser-skills
 name: Phaser 4 공식 스킬 (브라우저 게임 엔진)
 kind: skill
 categories: [game]
+signals: ["package:phaser"]
 verdict: try
 evidence: single
 tried: 조사만 함

@@ -36,7 +36,7 @@ docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
 plugins/toolkit/catalog/   목록. 도구나 방법 하나마다 설명 파일 하나 (entries/), 분야 14칸 (categories.json)
 plugins/toolkit/.claude-plugin/  플러그인 정보 (plugin.json, 판 번호는 적지 않음)
 plugins/toolkit/skills/    세팅 명령 /toolkit:setup (setup/SKILL.md), 물어보기 명령 /toolkit:ask (ask/SKILL.md)
-plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·화면 그리기·기록(setup.py), 물어보기 명령의 찾기·초안 검사·목록에 넣기(ask.py), 자동 조사의 원본 받기·비교·기준 기록(research.py)
+plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·화면 그리기·기록(setup.py), 세팅 명령의 프로젝트 훑어보기·단서 맞추기(scan.py), 물어보기 명령의 찾기·초안 검사·목록에 넣기(ask.py), 자동 조사의 원본 받기·비교·기준 기록(research.py)
 .claude/skills/research/   이 저장소에서만 쓰는 조사 명령 /research (SKILL.md). 플러그인에는 들어가지 않는다
 plugins/toolkit/templates/ 가져다 쓸 설정 틀. global/은 ~/.claude/ 용, project/는 다른 프로젝트 용
 tests/              스크립트 테스트
@@ -54,7 +54,7 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 - 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀은 `plugins/toolkit/templates/project/permissions-guard.json`(묻기·금지)과 `permissions-allow.json`(허용)
 - 목록에 설명 파일 101개: 추천 34, 써 볼 만함 24, 지켜보기 38, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 한 분야에 설명 파일 12개, 추천 3개까지고, 조사와 물어보기가 같이 쓴다. 새로 찾은 것이 이미 있는 것과 같은 일을 하면 약한 쪽을 뺀다(써 본 기록이 있는 것은 빼지 않고 제안만 한다). 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
 - 판단은 넷이다: 추천, 써 볼 만함, 지켜보기, 비추천. 기준은 [WRITING.md](plugins/toolkit/catalog/WRITING.md)의 "판단 네 가지"에 있다. 써 볼 만함은 2026-12-08에 더했다([설계](docs/superpowers/specs/2026-12-08-setup-try-grade-design.md)).
-- 플러그인 `toolkit`으로 묶었다. 새 프로젝트에서 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 화면은 스크립트(`setup.py`)가 그린다: 깔 것과 방법을 나누고 번호를 붙이며, 지켜보기는 이름만 모은다. 설치하는 법은 [README.md](README.md). 세팅한 것은 설정 파일에 적히므로 세션을 닫아도 남는다. 플러그인 설치 범위(`user`, `project`, `local`)마다 어디에 적히고 어디까지 적용되는지는 README의 "깐 것은 어디까지 적용되나"에 적었다(근거는 README 맨 아래 "근거").
+- 플러그인 `toolkit`으로 묶었다. 새 프로젝트에서 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 화면은 스크립트(`setup.py`)가 그린다: 깔 것과 방법을 나누고 번호를 붙이며, 지켜보기는 이름만 모은다. 이미 파일이 있는 프로젝트는 스크립트(`scan.py`)가 파일·폴더 이름과 꾸러미 목록 파일만 훑고, 클로드가 그 요약으로 분야를 추천한다. 설명 파일과 프로젝트 종류 분야에 적은 단서(`signals`)가 맞은 항목은 목록 맨 위 "이 프로젝트가 쓰는 것"에 모은다(2026-12-08, [설계](docs/superpowers/specs/2026-12-08-setup-project-scan-design.md)). 단서가 있는 설명 파일은 28개다. 설치하는 법은 [README.md](README.md). 세팅한 것은 설정 파일에 적히므로 세션을 닫아도 남는다. 플러그인 설치 범위(`user`, `project`, `local`)마다 어디에 적히고 어디까지 적용되는지는 README의 "깐 것은 어디까지 적용되나"에 적었다(근거는 README 맨 아래 "근거").
 - 어느 프로젝트에서든 `/toolkit:ask`로 도구나 방법이 쓸 만한지 묻는다. 목록에 없으면 조사해서 답하고 초안을 남긴다(`~/.claude/plugins/data/<플러그인 id>/drafts/`). 이 저장소에서 실행하면 쌓인 초안을 다른 에이전트가 다시 확인한 뒤 목록에 넣는다(커밋은 사람이 정한다).
 - 조사하는 법: [plugins/toolkit/catalog/RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md). 분야마다 에이전트 하나가 조사해 쓰고, 다른 에이전트가 출처를 다시 열어 확인한다.
 - 이 저장소에서 `/research`로 자동 조사를 손으로 돌린다. 지난번 뒤로 새로 나오거나 바뀐 것을 넣거나 고치고(한 번에 새것 5개, 고치는 것 5개까지), 보고서를 써서 `research/<날짜>` 브랜치에 커밋한다. 사람이 읽고 main에 합친다. 기준(어디까지 봤는지)은 [reports/research-state.json](reports/research-state.json)이고, 첫 기준은 2026-12-04다. 2026-12-07에 처음 돌려 main에 합쳤다([보고서](reports/research-2026-12-07.md)). 지금 기준은 2026-12-07이다.

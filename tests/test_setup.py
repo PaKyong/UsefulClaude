@@ -8,12 +8,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "plugins" / "toolkit" / "catalog"
 sys.path.insert(0, str(ROOT / "plugins" / "toolkit" / "scripts"))
 
 import catalog  # noqa: E402
+import scan  # noqa: E402
 import setup  # noqa: E402
 from setup import (  # noqa: E402
     SetupError,
@@ -31,7 +33,7 @@ COMMON = ["planning", "quality", "git", "security", "claude-config", "teams"]
 
 
 def empty_state():
-    return {"categories": [], "decisions": {}, "seen": {}}
+    return {"categories": [], "decisions": {}, "seen": {}, "matched_shown": []}
 
 
 def entry(id, categories, verdict="recommended", kind="method", install=None, scope="user"):
@@ -53,6 +55,16 @@ def entry(id, categories, verdict="recommended", kind="method", install=None, sc
 
 def plugin(id, categories, verdict="recommended"):
     return entry(id, categories, verdict, kind="plugin", install=f"claude plugin install {id}@market")
+
+
+def signaled(e, *signals):
+    e["signals"] = list(signals)
+    return e
+
+
+def found_with(packages=(), paths=()):
+    """scan.scan_project가 돌려주는 것 가운데 단서 맞추기에 쓰는 부분."""
+    return {"paths": list(paths), "packages": {scan.normalize(p): p for p in packages}}
 
 
 def items(result):
@@ -87,7 +99,7 @@ def write_catalog(folder, entries):
     return folder
 
 
-def full_catalog(folder, rest="watch"):
+def full_catalog(folder, rest="watch", signals=None):
     """분야마다 설명 파일 12개(추천 3개, 나머지는 rest), 이름 60자, 한 줄 설명 160자로 꽉 찬 목록."""
     entries = []
     for c in CATEGORIES:
@@ -96,8 +108,22 @@ def full_catalog(folder, rest="watch"):
             e["name"] = "가" * 60
             e["summary"] = "나" * 160
             e["evidence"] = "multiple"
+            if signals:
+                e["signals"] = list(signals)
             entries.append(e)
     return write_catalog(folder, entries)
+
+
+def set_category_signals(folder, mapping):
+    """목록 폴더의 categories.json에서 단서를 모두 지우고 mapping대로 다시 적는다."""
+    path = folder / "categories.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for c in data:
+        c.pop("signals", None)
+        if c["id"] in mapping:
+            c["signals"] = mapping[c["id"]]
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return folder
 
 
 def fake_runner(stdout="", returncode=0, error=None):
@@ -411,6 +437,135 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(numbers, list(range(1, 12 * len(CATEGORIES) + 1)))
 
 
+class MatchedTest(unittest.TestCase):
+    def build(self, entries, matched, chosen=("docs",), state=None, installed=None, show_all=False):
+        return build_recommendations(
+            entries, CATEGORIES, list(chosen), state or empty_state(), installed, show_all, matched=matched
+        )
+
+    def test_matched_entries_skip_rejected_and_unsignaled(self):
+        entries = [
+            signaled(entry("s", ["web"], "try"), "package:@sentry/*"),
+            signaled(entry("r", ["web"], "rejected"), "package:@sentry/*"),
+            signaled(entry("n", ["web"]), "package:nope"),
+            entry("plain", ["web"]),
+        ]
+        found = found_with(packages=["@sentry/nextjs", "@sentry/node"])
+        self.assertEqual(setup.matched_entries(entries, found), {"s": ["@sentry/nextjs", "@sentry/node"]})
+
+    def test_category_clues_project_only(self):
+        categories = [
+            {"id": "web", "name": "웹", "group": "project", "signals": ["package:next", "file:*.tsx"]},
+            {"id": "game", "name": "게임", "group": "project", "signals": ["file:project.godot"]},
+            {"id": "docs", "name": "문서", "group": "project"},
+            {"id": "planning", "name": "기획", "group": "common", "signals": ["package:next"]},
+        ]
+        found = found_with(packages=["next"], paths=["src/a.tsx", "src/b.tsx"])
+        self.assertEqual(setup.category_clues(categories, found), [{"id": "web", "name": "웹", "clues": ["next", "src/a.tsx"]}])
+
+    def test_matched_go_to_own_section_not_categories(self):
+        entries = [entry("a", ["docs"]), entry("s", ["docs"], "try"), entry("g", ["game"], "watch"),
+                   entry("r", ["docs"], "rejected")]
+        result = self.build(entries, {"g": ["project.godot"], "s": ["@sentry/nextjs"], "r": ["x"]})
+        self.assertEqual([i["id"] for i in result["matched"]], ["s", "g"])
+        self.assertEqual(result["matched"][0]["clues"], ["@sentry/nextjs"])
+        self.assertEqual(set(by_id(result)), {"a"})
+
+    def test_matched_status(self):
+        ids = ("seen", "cat-declined", "shown-declined", "acc")
+        state = empty_state()
+        state["seen"] = {i: "try" for i in ids + ("inst",)}
+        state["decisions"] = {"cat-declined": "declined", "shown-declined": "declined", "acc": "accepted"}
+        state["matched_shown"] = ["shown-declined"]
+        entries = [entry(i, ["docs"], "try") for i in ids] + [plugin("inst", ["docs"], "try")]
+        matched = {e["id"]: ["x"] for e in entries}
+        result = self.build(entries, matched, state=state, installed={"inst@market"})
+        self.assertEqual(
+            {i["id"]: (i["status"], i["ask"]) for i in result["matched"]},
+            {
+                "seen": ("seen", True),
+                "cat-declined": ("declined", True),
+                "shown-declined": ("declined", False),
+                "acc": ("accepted", False),
+                "inst": ("installed", False),
+            },
+        )
+        again = self.build(entries, matched, state=state, show_all=True)
+        self.assertTrue({i["id"]: i["ask"] for i in again["matched"]}["shown-declined"])
+
+    def test_state_without_matched_shown_still_works(self):
+        state = {"categories": [], "decisions": {"e": "declined"}, "seen": {"e": "watch"}}
+        [item] = self.build([entry("e", ["docs"], "watch")], {"e": ["x"]}, state=state)["matched"]
+        self.assertEqual((item["status"], item["ask"]), ("declined", True))
+
+
+class MatchedRenderTest(unittest.TestCase):
+    def view(self, entries, matched, chosen=("docs",), state=None, installed=None, show_all=False):
+        result = build_recommendations(
+            entries, CATEGORIES, list(chosen), state or empty_state(), installed, show_all, matched=matched
+        )
+        return setup.render(result)
+
+    def test_render_matched_section_first(self):
+        entries = [entry("a", ["docs"]), plugin("s", ["web"], "try"), entry("w", ["game"], "watch"),
+                   plugin("i", ["web"], "watch")]
+        matched = {"s": ["@sentry/nextjs", "x" * 50, "third"], "w": ["a`b**c**\n[l](u)"], "i": ["y"]}
+        view = self.view(entries, matched, installed={"i@market"})
+        text = view["text"]
+        lines = text.splitlines()
+        self.assertEqual(lines[0], "### 이 프로젝트가 쓰는 것")
+        self.assertIn(f"- **1** 써 볼 만함 · S — s 설명 (쓰는 것: `@sentry/nextjs`, `…{'x' * 39}`)", lines)
+        self.assertIn("- **2** 지켜보기 · W — w 설명 (쓰는 것: `ab**c**[l](u)`)", lines)
+        self.assertIn("- 설치됨: I", lines)
+        self.assertLess(text.index("- 설치됨: I"), text.index("### 방법"))
+        self.assertEqual((view["numbers"], view["installed"]), (["s", "w", "a"], ["i"]))
+
+    def test_matched_note_for_declined_elsewhere(self):
+        state = empty_state()
+        state["decisions"] = {"e": "declined"}
+        state["seen"] = {"e": "watch"}
+        view = self.view([entry("e", ["web"], "watch")], {"e": ["expo"]}, state=state)
+        self.assertIn("- **1** 지켜보기 · E — e 설명 (쓰는 것: `expo`) (지난번에 거절함)", view["text"].splitlines())
+
+    def test_matched_declinable_any_grade_but_not_accepted(self):
+        state = empty_state()
+        state["decisions"] = {"acc": "accepted"}
+        state["seen"] = {"acc": "watch"}
+        entries = [entry("w", ["docs"], "watch"), entry("t", ["docs"], "try"), entry("acc", ["docs"], "watch"),
+                   entry("cw", ["docs"], "watch")]
+        view = self.view(entries, {"w": ["x"], "t": ["x"], "acc": ["x"]}, state=state, show_all=True)
+        self.assertEqual(sorted(view["numbers"]), ["acc", "cw", "t", "w"])
+        self.assertEqual(sorted(view["declinable"]), ["t", "w"])
+
+    def test_long_text_shrinks_in_order(self):
+        entries = [entry("ct", ["docs"], "try"), entry("mr", ["docs"]), entry("mt", ["docs"], "try"),
+                   entry("mw", ["docs"], "watch")]
+        result = build_recommendations(
+            entries, CATEGORIES, ["docs"], empty_state(), None, False, matched={"mr": ["x"], "mt": ["x"], "mw": ["x"]}
+        )
+
+        def text_at(limit):
+            with mock.patch.object(setup, "TEXT_LIMIT", limit):
+                view = setup.render(result)
+            self.assertEqual(view["numbers"], ["mr", "mt", "mw", "ct"])
+            return view["text"]
+
+        full = text_at(10 ** 6)
+        for shown in ("써 볼 만함 · CT — ", "써 볼 만함 · MT — ", "지켜보기 · MW — "):
+            self.assertIn(shown, full)
+        step1 = text_at(len(full) - 1)
+        self.assertIn("- 써 볼 만함: **4** CT", step1)
+        self.assertIn("써 볼 만함 · MT — ", step1)
+        self.assertIn("지켜보기 · MW — ", step1)
+        step2 = text_at(len(step1) - 1)
+        self.assertIn("- 지켜보기: **3** MW", step2)
+        self.assertIn("써 볼 만함 · MT — ", step2)
+        step3 = text_at(len(step2) - 1)
+        self.assertIn("- 써 볼 만함: **2** MT", step3)
+        self.assertEqual(text_at(0), step3)
+        self.assertIn("- **1** 추천 · MR — mr 설명 (쓰는 것: `x`)", step3.splitlines())
+
+
 class StateTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -453,6 +608,7 @@ class StateTest(unittest.TestCase):
                 "categories": ["docs"],
                 "decisions": {"a": "accepted", "b": "declined"},
                 "seen": {"a": "recommended", "b": "watch", "d": "watch"},
+                "matched_shown": [],
                 "updated": "2026-12-07",
             },
         )
@@ -463,6 +619,29 @@ class StateTest(unittest.TestCase):
         data = json.loads(self.state_path.read_text(encoding="utf-8"))
         self.assertEqual(data["decisions"], {"x": "declined", "a": "accepted"})
         self.assertEqual(data["seen"]["x"], "watch")
+
+    def test_record_marks_matched_seen_and_shown(self):
+        entries = self.entries() + [entry("m", ["game"], "watch")]
+        record(self.project, entries, CATEGORIES, ["docs"], [], ["m"], "2026-12-08", matched={"m": ["x"]})
+        data = json.loads(self.state_path.read_text(encoding="utf-8"))
+        self.assertEqual((data["seen"]["m"], data["decisions"]["m"], data["matched_shown"]), ("watch", "declined", ["m"]))
+        record(self.project, entries, CATEGORIES, ["docs"], [], [], "2026-12-08", matched={"c": ["y"], "m": ["x"]})
+        data = json.loads(self.state_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["matched_shown"], ["m", "c"])
+        self.assertEqual(data["seen"]["c"], "recommended")
+
+    def test_old_state_without_matched_shown(self):
+        self.write_state(json.dumps({"categories": [], "decisions": {"e": "declined"}, "seen": {"e": "watch"}}))
+        state, warning = load_state(self.project)
+        self.assertIsNone(warning)
+        self.assertEqual(state["matched_shown"], [])
+        self.assertEqual(state["decisions"], {"e": "declined"})
+
+    def test_state_with_bad_matched_shown_is_corrupt(self):
+        self.write_state(json.dumps({"categories": [], "decisions": {}, "seen": {}, "matched_shown": "e"}))
+        state, warning = load_state(self.project)
+        self.assertTrue(warning)
+        self.assertEqual(state, empty_state())
 
     def test_record_refuses_unknown_id_and_corrupt_file(self):
         with self.assertRaises(SetupError):
@@ -526,6 +705,89 @@ class CommandLineTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 self.assertLess(len(out), 30000)
                 self.assertEqual(len(json.loads(out)["numbers"]), 12 * len(CATEGORIES))
+
+    def put(self, rel, text=""):
+        path = self.project / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def signal_catalog(self):
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        entries = [
+            signaled(plugin("sentry", ["quality"], "try"), "package:@sentry/*"),
+            signaled(entry("godot", ["game"], "watch"), "file:project.godot"),
+            signaled(entry("rej", ["web"], "rejected"), "package:next"),
+            entry("plain", ["docs"]),
+        ]
+        folder = write_catalog(Path(other.name) / "catalog", entries)
+        return set_category_signals(folder, {"web": ["package:next"], "game": ["file:project.godot"]})
+
+    def test_scan_cli_output(self):
+        folder = self.signal_catalog()
+        self.put("package.json", json.dumps({"dependencies": {"next": "1", "@sentry/nextjs": "1"}}))
+        self.put("game/project.godot")
+        code, out = self.run_main("--catalog", folder, "scan", "--project", self.project)
+        self.assertEqual(code, 0, out)
+        result = json.loads(out)
+        self.assertEqual(
+            set(result),
+            {"previous_categories", "warnings", "existing", "truncated", "categories", "matches", "match_count", "summary"},
+        )
+        self.assertTrue(result["existing"])
+        self.assertEqual(result["categories"], [
+            {"id": "web", "name": "웹 서비스", "clues": ["next"]},
+            {"id": "game", "name": "게임", "clues": ["game/project.godot"]},
+        ])
+        self.assertEqual(result["matches"], [
+            {"id": "sentry", "name": "SENTRY", "verdict": "try", "kind": "plugin", "clues": ["@sentry/nextjs"]},
+            {"id": "godot", "name": "GODOT", "verdict": "watch", "kind": "method", "clues": ["game/project.godot"]},
+        ])
+        self.assertEqual(result["match_count"], 2)
+        code, out = self.run_main(
+            "--catalog", folder, "record", "--project", self.project, "--categories", "", "--declined", "sentry,godot"
+        )
+        self.assertEqual(code, 0, out)
+        code, out = self.run_main("--catalog", folder, "scan", "--project", self.project)
+        self.assertEqual(json.loads(out)["matches"], [])
+        code, out = self.run_main("--catalog", folder, "scan", "--project", self.project, "--all")
+        self.assertEqual([m["id"] for m in json.loads(out)["matches"]], ["sentry", "godot"])
+
+    def test_scan_cli_empty_project(self):
+        code, out = self.run_main("--catalog", self.signal_catalog(), "scan", "--project", self.project)
+        self.assertEqual(code, 0, out)
+        result = json.loads(out)
+        self.assertFalse(result["existing"])
+        self.assertEqual((result["categories"], result["matches"], result["match_count"]), ([], [], 0))
+
+    def test_recommend_shows_matched_and_does_not_repeat_scan_warnings(self):
+        folder = self.signal_catalog()
+        self.put("package.json", json.dumps({"dependencies": {"@sentry/nextjs": "1"}}))
+        self.put("broken/package.json", "{")
+        code, out = self.run_main("--catalog", folder, "scan", "--project", self.project)
+        self.assertEqual(len(json.loads(out)["warnings"]), 1)
+        code, out = self.run_catalog(folder, "--categories", "")
+        self.assertEqual(code, 0, out)
+        result = json.loads(out)
+        self.assertEqual(result["warnings"], [])
+        self.assertTrue(result["text"].startswith("### 이 프로젝트가 쓰는 것"))
+        self.assertEqual(result["numbers"][0], "sentry")
+
+    def test_recommend_output_fits_at_full_caps_with_all_matched(self):
+        names = ["a" * 45, "b" * 45]
+        folder = full_catalog(self.project / "catalog", rest="try", signals=[f"package:{n}" for n in names])
+        self.put("package.json", json.dumps({"dependencies": {n: "1" for n in names}}))
+        every = ",".join(c["id"] for c in CATEGORIES if c["group"] == "project")
+        code, out = self.run_catalog(folder, "--categories", every)
+        self.assertEqual(code, 0, out)
+        self.assertLess(len(out), 30000)
+        result = json.loads(out)
+        self.assertEqual(len(result["numbers"]), 12 * len(CATEGORIES))
+        self.assertEqual(result["text"].count(" · " + "가" * 60 + " — "), 3 * len(CATEGORIES))
+        code, out = self.run_main("--catalog", folder, "scan", "--project", self.project)
+        self.assertEqual(code, 0, out)
+        self.assertLess(len(out), 30000)
+        self.assertEqual(json.loads(out)["match_count"], 12 * len(CATEGORIES))
 
     def test_record_cli_accepts_empty_lists(self):
         code, out = self.run_main(

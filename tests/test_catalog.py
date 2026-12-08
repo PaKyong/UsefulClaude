@@ -211,6 +211,45 @@ class ValidateEntryTest(unittest.TestCase):
         self.assertEqual(len(errs), 1)
         self.assertIn("name", errs[0])
 
+    def test_signals_list_is_ok(self):
+        self.assertEqual(validate_entry(good(signals=["package:expo", "file:*.tf"]), IDS), [])
+
+    def test_signals_must_be_list_and_valid(self):
+        errs = validate_entry(good(signals="package:expo"), IDS)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("signals는 목록으로", errs[0])
+        errs = validate_entry(good(signals=["npm:x"]), IDS)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("npm:x", errs[0])
+
+
+class CategoriesSignalsTest(unittest.TestCase):
+    def cats(self, **signals):
+        cats = [dict(c) for c in load_categories(CATALOG / "categories.json")]
+        for c in cats:
+            c.pop("signals", None)
+            if c["id"] in signals:
+                c["signals"] = signals[c["id"]]
+        return cats
+
+    def test_project_category_with_good_signals_is_ok(self):
+        self.assertEqual(catalog.validate_categories(self.cats(web=["package:next"])), [])
+
+    def test_common_category_with_signals_is_error(self):
+        errs = catalog.validate_categories(self.cats(git=["file:.gitignore"]))
+        self.assertEqual(len(errs), 1)
+        self.assertIn("git", errs[0])
+
+    def test_bad_category_signal_is_error(self):
+        errs = catalog.validate_categories(self.cats(web=["npm:next"]))
+        self.assertEqual(len(errs), 1)
+        self.assertIn("web", errs[0])
+        errs = catalog.validate_categories(self.cats(web="package:next"))
+        self.assertEqual(len(errs), 1)
+
+    def test_real_categories_are_valid(self):
+        self.assertEqual(catalog.validate_categories(load_categories(CATALOG / "categories.json")), [])
+
 
 class CatalogDirTest(TempDirTest):
     """임시 폴더에 작은 목록을 만든다."""

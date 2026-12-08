@@ -3,6 +3,7 @@ id: slides-as-markdown
 name: 마크다운으로 발표 자료 쓰기 (Marp, Slidev)
 kind: method
 categories: [docs]
+signals: ["package:@marp-team/marp-cli", "package:@slidev/cli"]
 verdict: try
 evidence: multiple
 tried: 조사만 함
