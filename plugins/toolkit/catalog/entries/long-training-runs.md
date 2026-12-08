@@ -6,6 +6,7 @@ categories: [data-ml]
 verdict: recommended
 evidence: official
 summary: 몇 시간씩 걸리는 모델 학습을 클로드가 뒤에서 돌리며 로그를 지켜보게 하고, 계획·실험 기록·고칠 수 없는 채점 기준을 파일로 두어 여러 번의 실험을 이어 가는 방법
+start: `CLAUDE.md`에 학습 명령, 고치면 안 되는 채점 파일, 실험 기록 파일을 적고 "학습을 뒤에서 돌리고 로그를 지켜보다가 loss가 nan이 되거나 오류가 나면 알려 줘"라고 말한다
 sources:
   - https://code.claude.com/docs/en/tools-reference.md
   - https://code.claude.com/docs/en/commands.md

@@ -6,6 +6,7 @@ categories: [data-ml]
 verdict: recommended
 evidence: official
 summary: 클로드가 데이터베이스에 직접 질의(SQL)를 던져 분석하게 하되, 고치거나 지울 수 없는 읽기 전용 계정으로만 연결하는 방법
+start: 데이터베이스에 읽기만 되는 계정을 만들고 그 계정 주소로 `claude mcp add`를 해서 잇는다. `/mcp`에서 `db`에 체크가 뜨면 "orders 표의 구조를 보여 줘"처럼 묻는다
 sources:
   - https://code.claude.com/docs/en/mcp.md
   - https://github.com/bytebase/dbhub

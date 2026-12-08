@@ -6,6 +6,7 @@ categories: [quality]
 verdict: recommended
 evidence: official
 summary: 방금 고친 코드를 다시 읽혀서 버그를 찾거나(/code-review) 군더더기를 정리하게(/simplify) 하는 기본 명령 두 개. 버그 찾기는 그 대화를 본 적 없는 새 일꾼이 맡는다
+start: 커밋하기 전에 `/code-review`를 쳐서 버그를 찾고, 이어서 `/simplify`로 바뀐 코드를 정리한 뒤 테스트를 다시 돌린다
 sources:
   - https://code.claude.com/docs/en/code-review-local.md
   - https://code.claude.com/docs/en/commands.md

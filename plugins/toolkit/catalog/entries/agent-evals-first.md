@@ -6,6 +6,7 @@ categories: [ai-app]
 verdict: recommended
 evidence: official
 summary: AI를 부르는 앱이나 에이전트를 고치기 전에, 실제 실패 사례 20~50개로 "시험 문제와 채점 방법"(평가 세트)을 먼저 만들고 고칠 때마다 다시 돌려 보는 방법
+start: 실제로 잘못 답했던 사례 20~50개를 모아 `/claude-api build-eval`로 평가 세트를 만든다. 그 뒤로 프롬프트나 모델을 고칠 때마다 다시 돌려 본다
 sources:
   - https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
   - https://code.claude.com/docs/en/skills.md

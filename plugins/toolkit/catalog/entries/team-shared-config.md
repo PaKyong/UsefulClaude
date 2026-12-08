@@ -6,6 +6,7 @@ categories: [git]
 verdict: recommended
 evidence: official
 summary: 프로젝트 안내문(CLAUDE.md), 팀 설정, MCP 연결, 스킬을 git에 커밋해서 저장소를 받는 사람 모두가 같은 클로드 설정으로 일하게 하고, 개인 설정은 따로 빼 두는 방법
+start: 누가 일하든 필요한 빌드·테스트 명령과 코드 규칙은 `CLAUDE.md`에, 팀 권한 규칙은 `.claude/settings.json`에 적어 커밋한다. 개인 취향은 `CLAUDE.local.md`에 둔다
 sources:
   - https://code.claude.com/docs/en/settings.md
   - https://code.claude.com/docs/en/memory.md

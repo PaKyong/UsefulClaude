@@ -6,6 +6,7 @@ categories: [docs]
 verdict: recommended
 evidence: official
 summary: 질문 하나를 주면 일꾼 여럿이 웹을 나눠 찾고, 찾은 주장을 서로 반박해 보게 한 뒤 살아남은 것만 출처와 함께 보고서로 묶어 주는 기본 명령. 한 번에 사용량이 많이 든다
+start: `/deep-research` 뒤에 좁은 질문 하나를 적고, 실행해도 되는지 물으면 허락한다. 도는 동안 `/workflows`로 어디까지 했는지 본다
 sources:
   - https://code.claude.com/docs/en/workflows.md
   - https://code.claude.com/docs/en/commands.md

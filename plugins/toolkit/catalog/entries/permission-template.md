@@ -6,6 +6,7 @@ categories: [claude-config, security]
 verdict: recommended
 evidence: official
 summary: 커밋은 묻지 않고, 푸시는 묻고, 비밀 파일은 클로드의 읽기 도구로 못 읽게 하는 프로젝트 권한 설정. 완전한 벽은 아니다
+start: 푸시할 때 확인 창이 뜨면 내용을 보고 허락한다. 허용 목록까지 터미널에서 넣었다면 커밋은 묻지 않고 한다
 install: 세팅 명령(/toolkit:setup)에서 고르면 묻기·금지 규칙은 확인받고 넣고, 허용 목록은 사람이 터미널에서 실행할 명령을 보여 준다. 손으로 할 때는 python3 plugins/toolkit/scripts/merge_settings.py plugins/toolkit/templates/project/permissions-guard.json .claude/settings.json 와 같은 꼴로 permissions-allow.json 을 한 번 더 (없는 규칙만 더한다)
 grants: git add, git commit, 새 브랜치 만들기를 확인 창 없이 실행한다. 보통 쓰는 꼴의 푸시는 묻는다(`git -C . push` 같은 꼴은 못 잡는다). 어느 폴더에 있든 .env, .env.*, secrets/ 는 클로드의 파일 읽기 도구와 cat 같은 흔한 명령으로는 읽지 못한다(grep -r 이나 스크립트로는 읽힐 수 있다)
 scope: project

@@ -6,6 +6,7 @@ categories: [infra]
 verdict: recommended
 evidence: multiple
 summary: 클로드에게 클라우드나 테라폼 일을 시킬 때, 바꾸거나 지울 수 없는 열쇠만 주고, 바꾸는 단계(apply, destroy)는 사람이나 배포 파이프라인이 하게 나누는 방법
+start: 클로드가 쓸 클라우드 열쇠를 보기만 되는(테라폼은 plan까지만 되는) 역할로 만들고, `.claude/settings.json`의 거절 규칙에 `Bash(terraform apply *)`와 `Bash(terraform destroy *)`를 넣는다
 sources:
   - https://code.claude.com/docs/en/permissions.md
   - https://aishippingblog.com/p/how-i-dropped-our-production-database

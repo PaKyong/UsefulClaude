@@ -73,7 +73,7 @@ def market(names, renames=None, source="official", description="설명", plugins
 
 def entry(id, categories, install=None, verdict="watch", checked="2026-12-07", name=None):
     e = {"id": id, "name": name or id, "kind": "plugin" if install else "method", "categories": categories,
-         "verdict": verdict, "evidence": "multiple", "summary": f"{id} 설명",
+         "verdict": verdict, "evidence": "multiple", "summary": f"{id} 설명", "start": f"{id} 시작",
          "sources": [f"https://example.com/{id}"], "checked": checked}
     if install:
         e.update({"install": install, "grants": "없음", "scope": "user"})

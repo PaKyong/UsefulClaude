@@ -7,6 +7,7 @@ signals: ["file:pubspec.yaml"]
 verdict: try
 evidence: single
 summary: 코드 한 벌로 폰·웹·데스크톱 앱을 만드는 틀인 Flutter를 쓸 때, Flutter 팀이 쓴 스킬과 "돌고 있는 앱에 붙어서 오류를 읽고 고친 코드를 바로 반영하는" MCP 도구를 클로드에 얹어 주는 플러그인
+start: 오류가 나면 클로드에게 "돌고 있는 앱의 오류를 읽고, 화면 구성을 보고 고친 다음 바로 반영해 줘"처럼 부탁한다
 install: claude plugin marketplace add flutter/agent-plugins 다음에 claude plugin install dart-flutter@dart-flutter
 grants: 스킬 25개가 생긴다(Dart용 15개, Flutter용 10개. 저장소 안내문의 표에는 Flutter용 10개만 있다). MCP 서버 하나(dart mcp-server)가 내 컴퓨터에서 뜬다. 이 서버는 Dart 공용 사용 기록 꾸러미(unified_analytics)로 서버가 켜지고 도구를 부를 때마다 사용 기록(도구 이름, 성공 여부, 걸린 시간 등)을 보내게 짜여 있다(Dart 전체의 사용 기록 끄기 dart --disable-analytics 를 따르는지는 확인하지 못함). 플러그인 설정은 서버에 AGENT_PLUGIN=claude-code 값을 넘긴다. 기본으로 켜진 pub 도구는 꾸러미를 더하고 빼고 받아 오는 명령(pub add, remove, get 등)을 돌린다. 플러그인 설정 파일에 훅은 적혀 있지 않고 저장소 최상위에도 훅 폴더가 보이지 않았다. 규칙 글은 자동으로 실리지 않아서, 쓰려면 직접 프로젝트의 CLAUDE.md에 옮겨 적어야 한다
 scope: project

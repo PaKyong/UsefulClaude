@@ -6,6 +6,7 @@ categories: [teams]
 verdict: recommended
 evidence: official
 summary: 프로젝트 안에 "검토 담당", "API 담당" 같은 역할별 일꾼을 파일로 만들어 두고, 역할마다 쓸 도구와 스킬을 따로 정해 주는 방법
+start: `.claude/agents/이름.md`로 역할 파일을 하나 만들어 맨 위에 `description`, `tools`, `skills`를 적고, "code-reviewer에게 검토시켜"처럼 이름을 대며 일을 맡긴다
 sources:
   - https://code.claude.com/docs/en/sub-agents.md
   - https://code.claude.com/docs/en/skills.md

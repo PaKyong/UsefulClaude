@@ -6,6 +6,7 @@ categories: [web]
 verdict: try
 evidence: multiple
 summary: 디자인 도구 피그마의 시안에서 배치, 색, 글꼴, 부품 정보를 클로드가 직접 읽어 와서 그대로 화면 코드를 짜게 해 주는 피그마 공식 플러그인
+start: 피그마에서 옮길 프레임이나 레이어의 링크를 복사해 대화에 붙이고 "Sidebar.jsx를 이 시안에 맞게 고쳐 줘"처럼 말한다
 install: claude plugin install figma@claude-plugins-official
 grants: 피그마가 운영하는 바깥 서버(mcp.figma.com)에 연결하는 MCP 설정과 스킬 묶음이 생긴다(확인한 날 저장소의 skills 폴더에 18개). 시안을 읽는 도구와 피그마 파일에 그려 넣는 도구가 들어 있다. 저장소 맨 위에 훅, 명령, 에이전트 폴더는 없다
 scope: project

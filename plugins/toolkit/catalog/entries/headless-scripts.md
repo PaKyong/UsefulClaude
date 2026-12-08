@@ -6,6 +6,7 @@ categories: [automation]
 verdict: recommended
 evidence: official
 summary: 대화창을 띄우지 않고 `claude -p "지시"` 한 줄로 클로드를 한 번 돌리고 끝내는 기본 기능. 셸 스크립트, 예약 작업(cron), npm 스크립트, git 훅 안에 넣어 반복 일을 맡길 때 쓴다
+start: 터미널에서 `claude -p "이 프로젝트를 요약해"`처럼 지시를 한 줄로 쳐 본다. 잘 되면 그 줄을 셸 스크립트나 예약 작업(cron)에 넣는다
 sources:
   - https://code.claude.com/docs/en/headless.md
   - https://code.claude.com/docs/en/authentication.md

@@ -6,6 +6,7 @@ categories: [claude-config]
 verdict: try
 evidence: official
 summary: 터미널 맨 아래 한 줄에 지금 모델, 대화가 찬 정도, 비용, git 브랜치 같은 것을 늘 보이게 하는 기본 기능. /statusline 뒤에 보고 싶은 것을 말로 적으면 클로드가 설정까지 해 준다
+start: `/statusline` 뒤에 보고 싶은 것을 말로 적는다. 예: `/statusline 모델 이름과 대화가 찬 정도를 막대로 보여 줘`
 sources:
   - https://code.claude.com/docs/en/statusline.md
   - https://code.claude.com/docs/en/commands.md

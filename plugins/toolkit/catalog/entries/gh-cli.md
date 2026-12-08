@@ -6,6 +6,7 @@ categories: [git]
 verdict: recommended
 evidence: official
 summary: GitHub의 명령줄 도구(gh)를 깔고 로그인해 두면, 따로 연결 설정 없이 클로드가 변경 요청(PR)을 열고 검토 의견과 이슈를 읽는다. GitHub MCP 연결과의 차이도 정리
+start: `gh`를 깔고 터미널에서 `gh auth login`으로 한 번 로그인해 둔 뒤, 클로드에게 "이 브랜치로 PR 열어 줘"처럼 시킨다
 sources:
   - https://code.claude.com/docs/en/best-practices.md
   - https://code.claude.com/docs/en/github-actions.md

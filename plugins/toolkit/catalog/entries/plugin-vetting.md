@@ -6,6 +6,7 @@ categories: [security]
 verdict: try
 evidence: multiple
 summary: 남이 만든 플러그인, 스킬, MCP 도구를 깔기 전에 그것이 내 컴퓨터에서 무엇을 실행하는지 파일 몇 개를 열어 확인하는 순서
+start: 깔기 전에 `/plugin`에서 그 플러그인을 골라 깔리는 것을 보고, 저장소의 `hooks/hooks.json`, `.mcp.json`, `bin/` 폴더를 열어 무엇을 실행하는지 읽는다
 sources:
   - https://code.claude.com/docs/en/plugins/security.md
   - https://code.claude.com/docs/en/security.md

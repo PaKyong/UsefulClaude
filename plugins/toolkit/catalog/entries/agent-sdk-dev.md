@@ -7,6 +7,7 @@ signals: ["package:@anthropic-ai/claude-agent-sdk", "package:claude-agent-sdk"]
 verdict: try
 evidence: official
 summary: 클로드 코드를 내 프로그램 안에 넣어 에이전트를 만드는 꾸러미(Claude Agent SDK)로 새 프로젝트를 차려 주고, 다 만든 뒤 제대로 짰는지 검사해 주는 Anthropic 공식 플러그인
+start: 빈 폴더에서 `/new-sdk-app 이름`을 친다. 예: `/new-sdk-app release-notes`. 언어와 에이전트 종류 등을 하나씩 묻고 뼈대를 만들어 준다
 install: claude plugin install agent-sdk-dev@claude-plugins-official
 grants: /new-sdk-app 명령 1개와 검사용 에이전트 2개(파이썬용, 타입스크립트용)가 생긴다. 부를 때만 동작한다. 자동 실행 규칙(훅)과 MCP 서버 설정은 없다. 명령을 부르면 웹에서 문서와 최신 판을 찾아보고, npm이나 pip로 SDK를 내려받아 설치한다. 새 프로젝트에 `.claude/` 폴더(에이전트, 명령, 설정)를 만들지도 묻는다. 검사 에이전트는 sonnet 모델로 돌고, 검사할 때 웹에서 SDK 문서를 읽는다
 scope: user

@@ -36,7 +36,7 @@ def empty_state():
     return {"categories": [], "decisions": {}, "seen": {}, "matched_shown": []}
 
 
-def entry(id, categories, verdict="recommended", kind="method", install=None, scope="user"):
+def entry(id, categories, verdict="recommended", kind="tool", install=None, scope="user"):
     data = {
         "id": id,
         "name": id.upper(),
@@ -81,10 +81,12 @@ def write_catalog(folder, entries):
     (folder / "entries").mkdir(parents=True)
     shutil.copy(CATALOG / "categories.json", folder / "categories.json")
     for e in entries:
-        fields = {"sources": [f"https://example.com/{e['id']}"], "checked": "2026-12-07"}
+        fields = {"sources": [f"https://example.com/{e['id']}"], "checked": "2026-12-07", "start": f"{e['id']} 시작"}
         fields.update({k: v for k, v in e.items() if not k.startswith("_")})
         if fields["kind"] != "method":
             fields.setdefault("grants", "없음")
+            fields.setdefault("install", "npm install x")
+            fields.setdefault("scope", "user")
         lines = ["---"]
         for key, value in fields.items():
             if key == "sources":
@@ -359,16 +361,30 @@ class RenderTest(unittest.TestCase):
         result = build_recommendations(entries, CATEGORIES, list(chosen), state or empty_state(), installed, show_all)
         return setup.render(result)
 
-    def test_tools_then_methods_with_continuous_numbers(self):
-        view = self.view([plugin("p", ["planning"]), entry("m", ["docs"]), plugin("q", ["docs"])])
-        text = view["text"]
-        # "MCP"에도 P·M이 들어 있으므로 이름은 줄 모양(" Q — ")으로 찾는다
-        order = [
-            text.index(s)
-            for s in ("### 깔 것 (플러그인·스킬·MCP 도구)", " Q — ", " P — ", "### 방법 (깔 것 없이 따라 하기)", " M — ")
-        ]
-        self.assertEqual(order, sorted(order))
-        self.assertEqual(view["numbers"], ["q", "p", "m"])
+    def test_methods_not_listed_and_guide_line_at_end(self):
+        view = self.view([plugin("p", ["planning"]), entry("m", ["docs"], kind="method"), plugin("q", ["docs"])])
+        self.assertEqual(view["numbers"], ["q", "p"])
+        self.assertNotIn("### 방법", view["text"])
+        self.assertNotIn(" M — ", view["text"])
+        self.assertTrue(view["text"].endswith(
+            "\n\n깔 것 없이 쓰는 법 1개는 끝날 때 `.claude/toolkit-guide.md`에 모아 드려요."), view["text"])
+
+    def test_no_guide_line_without_methods(self):
+        text = self.view([plugin("p", ["docs"])])["text"]
+        self.assertNotIn("toolkit-guide.md", text)
+
+    def test_nothing_to_ask_still_counts_methods(self):
+        state = empty_state()
+        state["seen"] = {"p": "recommended"}
+        result = build_recommendations([plugin("p", ["docs"]), entry("m", ["docs"], kind="method")],
+                                       CATEGORIES, ["docs"], state, None, False)
+        self.assertEqual((setup.render(result)["text"], result["method_count"]), ("", 1))
+
+    def test_methods_never_declinable(self):
+        state = empty_state()
+        state["decisions"] = {"m": "declined"}
+        view = self.view([entry("m", ["docs"], kind="method"), plugin("p", ["docs"])], state=state, show_all=True)
+        self.assertEqual((view["numbers"], view["declinable"]), (["p"], ["p"]))
 
     def test_lines_for_each_grade(self):
         view = self.view([
@@ -382,8 +398,8 @@ class RenderTest(unittest.TestCase):
         self.assertIn("- 지켜보기: **3** W1 · **4** W2", lines)
 
     def test_empty_category_and_section_are_left_out(self):
-        text = self.view([entry("m", ["docs"])])["text"]
-        self.assertNotIn("### 깔 것", text)
+        text = self.view([plugin("p", ["docs"])])["text"]
+        self.assertIn("**문서·콘텐츠**", text)
         self.assertNotIn("**기획·설계**", text)
 
     def test_installed_line_not_numbered(self):
@@ -493,10 +509,155 @@ class MatchedTest(unittest.TestCase):
         again = self.build(entries, matched, state=state, show_all=True)
         self.assertTrue({i["id"]: i["ask"] for i in again["matched"]}["shown-declined"])
 
+    def test_matched_methods_left_out_of_list(self):
+        entries = [signaled(entry("m", ["game"], kind="method"), "package:x"), signaled(plugin("p", ["game"]), "package:x")]
+        result = build_recommendations(entries, CATEGORIES, [], empty_state(), None, False,
+                                       setup.matched_entries(entries, found_with(packages=["x"])))
+        self.assertEqual([i["id"] for i in result["matched"]], ["p"])
+        self.assertEqual(result["method_count"], 1)
+
     def test_state_without_matched_shown_still_works(self):
         state = {"categories": [], "decisions": {"e": "declined"}, "seen": {"e": "watch"}}
         [item] = self.build([entry("e", ["docs"], "watch")], {"e": ["x"]}, state=state)["matched"]
         self.assertEqual((item["status"], item["ask"]), ("declined", True))
+
+
+class GuideMethodsTest(unittest.TestCase):
+    def test_guide_methods_grades_order_and_watch(self):
+        entries = [
+            entry("t", ["docs"], "try", kind="method"), entry("r", ["docs"], kind="method"),
+            entry("w", ["planning"], "watch", kind="method"), entry("x", ["docs"], "rejected", kind="method"),
+            entry("g", ["game"], kind="method"), plugin("p", ["docs"]),
+        ]
+        got = setup.guide_methods(entries, CATEGORIES, ["docs"], empty_state(), None)
+        self.assertEqual([c["id"] for c in got["categories"]], ["docs"])
+        self.assertEqual([i["id"] for i in got["categories"][0]["items"]], ["r", "t"])
+        self.assertEqual((got["matched"], got["watch"]), ([], ["W"]))
+
+    def test_guide_methods_item_fields(self):
+        m = entry("m", ["docs"], kind="method")
+        m["start"] = "m 시작"
+        m["sources"] = ["https://m.example", "https://other.example"]
+        [item] = setup.guide_methods([m], CATEGORIES, ["docs"], empty_state(), None)["categories"][0]["items"]
+        self.assertEqual(item, {"id": "m", "name": "M", "verdict": "recommended", "summary": "m 설명",
+                                "start": "m 시작", "home": "https://m.example", "new": False})
+
+    def test_guide_methods_matched_on_top_once(self):
+        entries = [signaled(entry("m", ["docs"], kind="method"), "package:x")]
+        got = setup.guide_methods(entries, CATEGORIES, ["docs"], empty_state(), {"m": ["x"]})
+        self.assertEqual([(i["id"], i["clues"]) for i in got["matched"]], [("m", ["x"])])
+        self.assertEqual(got["categories"], [])
+
+    def test_guide_methods_matched_watch_left_out(self):
+        entries = [signaled(entry("m", ["game"], "watch", kind="method"), "package:x")]
+        got = setup.guide_methods(entries, CATEGORIES, ["docs"], empty_state(), {"m": ["x"]})
+        self.assertEqual((got["matched"], got["categories"], got["watch"]), ([], [], []))
+
+    def test_guide_new_mark_only_after_first_setup(self):
+        entries = [entry("old", ["docs"], kind="method"), entry("fresh", ["docs"], kind="method")]
+        first = setup.guide_methods(entries, CATEGORIES, ["docs"], empty_state(), None)
+        self.assertFalse(any(i["new"] for c in first["categories"] for i in c["items"]))
+        state = empty_state()
+        state["seen"] = {"old": "recommended"}
+        again = setup.guide_methods(entries, CATEGORIES, ["docs"], state, None)
+        self.assertEqual({i["id"]: i["new"] for c in again["categories"] for i in c["items"]},
+                         {"old": False, "fresh": True})
+
+
+class GuideTest(unittest.TestCase):
+    def test_guide_tools_skip_methods_and_rejected(self):
+        state = empty_state()
+        state["decisions"] = {"m": "accepted", "old": "accepted", "x": "accepted", "d": "declined"}
+        entries = [entry("m", ["docs"], kind="method"), plugin("old", ["docs"], "try"), plugin("new", ["docs"]),
+                   plugin("x", ["docs"], "rejected"), plugin("d", ["docs"])]
+        got = setup.guide_tools(entries, state, ["new", "gone", "old"])
+        self.assertEqual([i["id"] for i in got], ["new", "old"])
+
+    def test_guide_tools_skip_declined_this_run(self):
+        state = empty_state()
+        state["decisions"] = {"old": "accepted", "keep": "accepted"}
+        entries = [plugin("old", ["docs"]), plugin("keep", ["docs"])]
+        got = setup.guide_tools(entries, state, [], ["old"])
+        self.assertEqual([i["id"] for i in got], ["keep"])
+        text = setup.guide(entries, CATEGORIES, ["docs"], state, [], None, "2026-12-08", declined=["old"])
+        self.assertEqual(text["tools"], 1)
+        self.assertNotIn("### OLD", text["text"])
+
+    def test_guide_install_text_keeps_project_scope(self):
+        def tool(id, install):
+            return entry(id, ["docs"], kind="plugin", install=install, scope="project")
+        entries = [
+            tool("a", "claude plugin install a@m (먼저 x가 있어야 한다)"),
+            tool("b", "claude plugin marketplace add o/b 다음에 claude plugin install b@b"),
+            tool("c", "클로드 안에서 /plugin install c@m 다음에 /reload-plugins"),
+            tool("d", "claude plugin install d@m --scope project, 그다음 /d:setup"),
+        ]
+        lines = {i["id"]: i["install"] for i in setup.guide_tools(entries, empty_state(), ["a", "b", "c", "d"])}
+        self.assertEqual(lines["a"], "claude plugin install a@m --scope project (먼저 x가 있어야 한다)")
+        self.assertEqual(lines["b"], "claude plugin marketplace add o/b 다음에 claude plugin install b@b --scope project")
+        self.assertEqual(lines["c"], "클로드 안에서 /plugin install c@m 다음에 /reload-plugins (이 프로젝트에만 까는 것을 권한다)")
+        self.assertEqual(lines["d"], "claude plugin install d@m --scope project, 그다음 /d:setup")
+
+    def test_guide_install_lines(self):
+        entries = [plugin("p", ["docs"]),
+                   entry("t", ["security"], kind="template", install="python3 plugins/toolkit/x.py"),
+                   entry("o", ["docs"], kind="tool", install="npm install o")]
+        lines = {i["id"]: i["install"] for i in setup.guide_tools(entries, empty_state(), ["p", "t", "o"])}
+        self.assertEqual(lines["p"], "`claude plugin install p@market`")
+        self.assertEqual(lines["t"], setup.TEMPLATE_INSTALL)
+        self.assertNotIn("plugins/toolkit", setup.TEMPLATE_INSTALL)
+        self.assertEqual(lines["o"], "npm install o")
+
+    def test_guide_install_line_keeps_project_scope(self):
+        p = plugin("p", ["docs"])
+        p["scope"] = "project"
+        [item] = setup.guide_tools([p], empty_state(), ["p"])
+        self.assertEqual(item["install"], "`claude plugin install p@market --scope project`")
+
+    def test_guide_text_sections(self):
+        m = entry("m", ["docs"], kind="method")
+        m["start"] = "`/m` 친다"
+        m["sources"] = ["https://m.example"]
+        p = plugin("p", ["docs"])
+        p["start"] = "p 시작"
+        got = setup.guide([m, p], CATEGORIES, ["docs"], empty_state(), ["p"], None, "2026-12-08")
+        lines = got["text"].splitlines()
+        self.assertEqual(lines[0], "# 이 프로젝트의 클로드 코드 안내")
+        for line in (
+            "`/toolkit:setup`이 2026-12-08에 썼다. 세팅을 다시 실행하면 통째로 새로 쓰므로, 고쳐 쓴 내용은 사라진다.",
+            "고른 분야: 문서·콘텐츠. 늘 같이 보는 분야: 기획·설계, 코드 품질, git·협업, 보안, 클로드 설정, 팀·역할 나누기와 자동화.",
+            "항목마다 더 알고 싶으면 `/toolkit:ask 이름`으로 물어본다.",
+            "## 고른 도구 (1개)", "이미 깔았으면 까는 법은 건너뛴다.", "### P · 플러그인 · 추천", "p 설명",
+            "- 시작: p 시작", "- 까는 법: `claude plugin install p@market`",
+            "## 깔 것 없이 쓰는 법 (1개)", "### 문서·콘텐츠", "- **M** · 추천 — m 설명",
+            "  - 시작: `/m` 친다", "  - 본거지: https://m.example",
+        ):
+            self.assertIn(line, lines)
+        self.assertLess(got["text"].index("## 고른 도구"), got["text"].index("## 깔 것 없이 쓰는 법"))
+        self.assertFalse(any(l.startswith("- 본거지") for l in lines))   # p는 출처가 없다
+        self.assertEqual((got["tools"], got["methods"]), (1, 1))
+        self.assertNotIn("깔림", got["text"])
+        self.assertTrue(got["text"].endswith("\n"))
+
+    def test_guide_text_matched_new_and_watch(self):
+        state = empty_state()
+        state["seen"] = {"other": "watch"}
+        m = signaled(entry("m", ["game"], "try", kind="method"), "package:x")
+        w = entry("w", ["docs"], "watch", kind="method")
+        got = setup.guide([m, w], CATEGORIES, ["docs"], state, [], {"m": ["x"]}, "2026-12-08")
+        lines = got["text"].splitlines()
+        self.assertIn("### 이 프로젝트에 맞는 것", lines)
+        self.assertIn("- **M** · 써 볼 만함 — m 설명 (쓰는 것: `x`) (새로 들어옴)", lines)
+        self.assertIn("지켜보기인 방법 1개는 넣지 않았다: W", lines)
+        self.assertEqual(got["methods"], 1)
+
+    def test_guide_text_empty_sections(self):
+        got = setup.guide([], CATEGORIES, [], empty_state(), [], None, "2026-12-08")
+        self.assertIn("고른 분야: 없음. ", got["text"])
+        self.assertIn("고른 도구가 없다.", got["text"])
+        self.assertIn("넣을 방법이 없다.", got["text"])
+        self.assertNotIn("이미 깔았으면", got["text"])
+        self.assertEqual((got["tools"], got["methods"]), (0, 0))
 
 
 class MatchedRenderTest(unittest.TestCase):
@@ -517,7 +678,7 @@ class MatchedRenderTest(unittest.TestCase):
         self.assertIn(f"- **1** 써 볼 만함 · S — s 설명 (쓰는 것: `@sentry/nextjs`, `…{'x' * 39}`)", lines)
         self.assertIn("- **2** 지켜보기 · W — w 설명 (쓰는 것: `ab**c**[l](u)`)", lines)
         self.assertIn("- 설치됨: I", lines)
-        self.assertLess(text.index("- 설치됨: I"), text.index("### 방법"))
+        self.assertLess(text.index("- 설치됨: I"), text.index("### 깔 것"))
         self.assertEqual((view["numbers"], view["installed"]), (["s", "w", "a"], ["i"]))
 
     def test_matched_note_for_declined_elsewhere(self):
@@ -630,6 +791,13 @@ class StateTest(unittest.TestCase):
         self.assertEqual(data["matched_shown"], ["m", "c"])
         self.assertEqual(data["seen"]["c"], "recommended")
 
+    def test_record_skips_method_decisions(self):
+        entries = self.entries() + [entry("mm", ["docs"], kind="method")]
+        record(self.project, entries, CATEGORIES, ["docs"], ["mm", "a"], [], "2026-12-08", matched={"mm": ["x"]})
+        data = json.loads(self.state_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["decisions"], {"a": "accepted"})
+        self.assertEqual((data["seen"]["mm"], data["matched_shown"]), ("recommended", []))
+
     def test_old_state_without_matched_shown(self):
         self.write_state(json.dumps({"categories": [], "decisions": {"e": "declined"}, "seen": {"e": "watch"}}))
         state, warning = load_state(self.project)
@@ -673,7 +841,8 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(code, 0)
         result = json.loads(out)
         self.assertEqual(
-            set(result), {"previous_categories", "chosen", "warnings", "text", "numbers", "declinable", "installed"}
+            set(result),
+            {"previous_categories", "chosen", "warnings", "text", "numbers", "declinable", "installed", "method_count"},
         )
         self.assertEqual(result["chosen"], ["docs"])
         self.assertEqual(result["previous_categories"], ["docs"])
@@ -716,7 +885,7 @@ class CommandLineTest(unittest.TestCase):
         self.addCleanup(other.cleanup)
         entries = [
             signaled(plugin("sentry", ["quality"], "try"), "package:@sentry/*"),
-            signaled(entry("godot", ["game"], "watch"), "file:project.godot"),
+            signaled(entry("godot", ["game"], "watch", kind="method"), "file:project.godot"),
             signaled(entry("rej", ["web"], "rejected"), "package:next"),
             entry("plain", ["docs"]),
         ]
@@ -741,9 +910,8 @@ class CommandLineTest(unittest.TestCase):
         ])
         self.assertEqual(result["matches"], [
             {"id": "sentry", "name": "SENTRY", "verdict": "try", "kind": "plugin", "clues": ["@sentry/nextjs"]},
-            {"id": "godot", "name": "GODOT", "verdict": "watch", "kind": "method", "clues": ["game/project.godot"]},
         ])
-        self.assertEqual(result["match_count"], 2)
+        self.assertEqual(result["match_count"], 1)
         code, out = self.run_main(
             "--catalog", folder, "record", "--project", self.project, "--categories", "", "--declined", "sentry,godot"
         )
@@ -751,7 +919,7 @@ class CommandLineTest(unittest.TestCase):
         code, out = self.run_main("--catalog", folder, "scan", "--project", self.project)
         self.assertEqual(json.loads(out)["matches"], [])
         code, out = self.run_main("--catalog", folder, "scan", "--project", self.project, "--all")
-        self.assertEqual([m["id"] for m in json.loads(out)["matches"]], ["sentry", "godot"])
+        self.assertEqual([m["id"] for m in json.loads(out)["matches"]], ["sentry"])
 
     def test_scan_cli_empty_project(self):
         code, out = self.run_main("--catalog", self.signal_catalog(), "scan", "--project", self.project)
@@ -789,13 +957,54 @@ class CommandLineTest(unittest.TestCase):
         self.assertLess(len(out), 30000)
         self.assertEqual(json.loads(out)["match_count"], 12 * len(CATEGORIES))
 
-    def test_record_cli_accepts_empty_lists(self):
+    def test_record_cli_writes_guide(self):
         code, out = self.run_main(
             "record", "--project", self.project, "--categories", "", "--accepted", "", "--declined", ""
         )
-        self.assertEqual(code, 0)
-        written = Path(json.loads(out)["written"])
-        self.assertTrue(written.is_file())
+        self.assertEqual(code, 0, out)
+        result = json.loads(out)
+        self.assertEqual(set(result), {"written", "guide", "tools", "methods"})
+        self.assertTrue(Path(result["written"]).is_file())
+        guide = Path(result["guide"])
+        self.assertEqual(guide, self.project / ".claude" / "toolkit-guide.md")
+        self.assertTrue(guide.read_text(encoding="utf-8").startswith("# 이 프로젝트의 클로드 코드 안내"))
+        self.assertGreater(result["methods"], 0)  # 진짜 목록의 공통 분야 방법
+
+    def test_record_cli_guide_uses_state_before_this_run(self):
+        args = ("record", "--project", self.project, "--categories", "")
+        self.run_main(*args)
+        state_path = self.project / ".claude" / "toolkit-setup.json"
+        data = json.loads(state_path.read_text(encoding="utf-8"))
+        del data["seen"]["plan-mode"]  # 진짜 목록의 공통 분야 방법
+        state_path.write_text(json.dumps(data), encoding="utf-8")
+        code, out = self.run_main(*args)
+        self.assertEqual(code, 0, out)
+        text = Path(json.loads(out)["guide"]).read_text(encoding="utf-8")
+        [line] = [l for l in text.splitlines() if "(새로 들어옴)" in l]
+        self.assertIn("계획 모드", line)
+        code, out = self.run_main(*args)
+        self.assertNotIn("(새로 들어옴)", Path(json.loads(out)["guide"]).read_text(encoding="utf-8"))
+
+    def test_record_cli_guide_drops_tool_declined_this_run(self):
+        self.run_main("record", "--project", self.project, "--categories", "", "--accepted", "superpowers")
+        code, out = self.run_main("record", "--project", self.project, "--categories", "", "--declined", "superpowers")
+        self.assertEqual(code, 0, out)
+        result = json.loads(out)
+        self.assertEqual(result["tools"], 0)
+        self.assertIn("고른 도구가 없다.", Path(result["guide"]).read_text(encoding="utf-8"))
+
+    def test_record_cli_corrupt_state_writes_no_guide(self):
+        path = self.project / ".claude" / "toolkit-setup.json"
+        path.parent.mkdir(parents=True)
+        path.write_text("{", encoding="utf-8")
+        code, out = self.run_main("record", "--project", self.project, "--categories", "")
+        self.assertEqual(code, 1)
+        self.assertFalse((self.project / ".claude" / "toolkit-guide.md").exists())
+
+    def test_record_cli_unknown_id_writes_nothing(self):
+        code, out = self.run_main("record", "--project", self.project, "--categories", "", "--accepted", "nope")
+        self.assertEqual(code, 1)
+        self.assertFalse((self.project / ".claude").exists())
 
     def test_unknown_category_cli_returns_1(self):
         code, out = self.run_main("recommend", "--project", self.project, "--categories", "frontend")

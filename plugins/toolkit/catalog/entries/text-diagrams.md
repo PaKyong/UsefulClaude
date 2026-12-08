@@ -6,6 +6,7 @@ categories: [docs]
 verdict: try
 evidence: multiple
 summary: 흐름도나 구조도를 그림 파일 대신 Mermaid라는 짧은 글 문법으로 클로드에게 쓰게 하는 방법. 깃허브는 마크다운 안의 이 글을 그림으로 바로 보여 준다
+start: 클로드에게 "데이터 처리 순서를 Mermaid 흐름도로 README에 넣어 줘"처럼 말한다. 깃허브에서 그 파일을 열면 그림으로 보인다
 sources:
   - https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams
   - https://code.claude.com/docs/en/output-styles.md

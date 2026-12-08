@@ -6,6 +6,7 @@ categories: [web]
 verdict: try
 evidence: official
 summary: 클로드가 화면 시안 여러 장을 한 캔버스에 그려 주고, 브라우저에서 골라 고친 뒤 "이걸로 만들어"라고 넘기는 기본 명령. 유료 요금제 로그인이 있어야 한다
+start: `/design 대시보드 첫 화면 시안 몇 가지`처럼 그릴 화면을 적는다. 받은 링크를 브라우저에서 열어 고르고 고친 뒤, 돌아와서 판 이름을 대며 "이걸로 만들어 줘"라고 한다
 sources:
   - https://code.claude.com/docs/en/commands.md
   - https://code.claude.com/docs/en/artifacts.md

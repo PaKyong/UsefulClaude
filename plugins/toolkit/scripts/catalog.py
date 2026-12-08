@@ -36,8 +36,11 @@ TOOL_REQUIRED = ("install", "grants", "scope")
 LIST_KEYS = ("categories", "sources", "signals")
 MAX_PER_CATEGORY = 12
 MAX_RECOMMENDED = 3
-# 세팅 명령과 물어보기의 목록 출력이 분야가 다 차도 한도(3만 자) 안에 들게 하는 길이
-MAX_LENGTH = {"name": 60, "summary": 160}
+# 세팅 명령과 물어보기의 목록 출력이 분야가 다 차도 한도(3만 자) 안에 들게 하는 길이.
+# start(시작하는 법)는 세팅이 끝날 때 쓰는 안내 문서에만 나온다
+MAX_LENGTH = {"name": 60, "summary": 160, "start": 200}
+# 시작하는 법을 꼭 적는 판단. 안내 문서에 넣는 것이 이 둘이다
+START_REQUIRED = ("recommended", "try")
 BODY_HEADINGS = ("## 무엇인가", "## 왜 이렇게 판단했나")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -172,6 +175,9 @@ def validate_entry(entry: dict, category_ids: set[str]) -> list[str]:
             errors.append('signals는 목록으로 적는다 (["package:이름", "file:패턴"] 꼴)')
         else:
             errors.extend(scan.signal_problems(signals))
+
+    if entry.get("verdict") in START_REQUIRED and not entry.get("start"):
+        errors.append("start 항목이 없다 (추천과 써 볼 만함은 시작하는 법을 꼭 적는다)")
 
     if entry.get("verdict") == "recommended" and entry.get("evidence") == "single":
         errors.append("한 곳에서만 본 것은 추천으로 올릴 수 없다 (verdict를 try나 watch로 하거나 출처를 더 찾는다)")

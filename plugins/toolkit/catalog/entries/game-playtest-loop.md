@@ -6,6 +6,7 @@ categories: [game]
 verdict: recommended
 evidence: multiple
 summary: 게임은 코드만 읽어서는 제대로 도는지 알 수 없으니, 클로드가 게임을 직접 띄우고 화면을 찍고 기록을 읽어서 고친 것을 스스로 확인하게 만드는 방법. 브라우저 게임은 기본 브라우저 기능으로, 엔진 게임은 명령줄 실행과 스크린샷 장치로 한다
+start: 게임을 고친 뒤 클로드에게 말한다. 예: "게임을 띄우고 시작 버튼을 눌러 첫 판에 들어가 봐. 컴퓨터 폭과 세로 폰 폭에서 화면을 찍어 보여 주고, 콘솔에 오류가 없는지 확인해 줘"
 sources:
   - https://code.claude.com/docs/en/best-practices.md
   - https://simonwillison.net/2026/Aug/5/raccoon-heist/
