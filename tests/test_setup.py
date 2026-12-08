@@ -225,6 +225,82 @@ class DetailsTest(unittest.TestCase):
             details(entries, ["nope"])
 
 
+def with_similar(e, *bullets, other=""):
+    """설명 파일 본문에 "비슷한 것" 칸을 단다. other는 그 뒤에 오는 다른 칸."""
+    e["_body"] = "## 무엇인가\n\n- [X](x.md) 여기 링크는 세지 않는다\n\n## 비슷한 것\n\n" + "\n".join(bullets) + other
+    return e
+
+
+class OverlapTest(unittest.TestCase):
+    def test_pair_from_one_side_with_link_text_kept(self):
+        entries = [
+            with_similar(plugin("a", ["planning"], "watch"), "- [B](b.md): 같은 목적이다. 둘을 같이 깔면 겹친다.",
+                         "- [M](m.md): 깔지 않고 하는 방법."),
+            plugin("b", ["planning"]),
+            entry("m", ["planning"], kind="method"),
+        ]
+        self.assertEqual(setup.overlaps(entries, ["a", "b"]), [{
+            "pair": [
+                {"id": "a", "name": "A", "installed": False, "plugin_id": "a@market"},
+                {"id": "b", "name": "B", "installed": False, "plugin_id": "b@market"},
+            ],
+            "notes": [{"from": "a", "text": "B: 같은 목적이다. 둘을 같이 깔면 겹친다."}],
+        }])
+
+    def test_both_sides_give_one_pair_with_two_notes(self):
+        entries = [
+            with_similar(plugin("a", ["planning"]), "- [B](b.md): a 쪽 말."),
+            with_similar(plugin("b", ["planning"]), "- [A](a.md)와 [C](c.md): b 쪽 말."),
+            plugin("c", ["planning"]),
+        ]
+        got = setup.overlaps(entries, ["b", "a"])
+        self.assertEqual(len(got), 1)
+        self.assertEqual([p["id"] for p in got[0]["pair"]], ["b", "a"])
+        self.assertEqual(got[0]["notes"], [{"from": "b", "text": "A와 C: b 쪽 말."}, {"from": "a", "text": "B: a 쪽 말."}])
+
+    def test_installed_counts_but_not_installed_with_installed(self):
+        entries = [
+            with_similar(plugin("new", ["planning"]), "- [Old](old.md): 겹친다."),
+            with_similar(plugin("old", ["planning"]), "- [Other](other.md): 둘 다 깔린 것끼리는 묻지 않는다."),
+            plugin("other", ["planning"]),
+        ]
+        got = setup.overlaps(entries, ["new"], installed=["old", "other", "gone"])
+        self.assertEqual(got, [{
+            "pair": [
+                {"id": "new", "name": "NEW", "installed": False, "plugin_id": "new@market"},
+                {"id": "old", "name": "OLD", "installed": True, "plugin_id": "old@market"},
+            ],
+            "notes": [{"from": "new", "text": "Old: 겹친다."}],
+        }])
+
+    def test_note_from_installed_side_and_id_in_both(self):
+        entries = [
+            plugin("new", ["planning"]),
+            with_similar(plugin("old", ["planning"]), "- [New](new.md): 깔린 쪽 말.", "  - [New](new.md): 안쪽 목록."),
+        ]
+        [got] = setup.overlaps(entries, ["new"], installed=["old"])
+        self.assertEqual(got["notes"], [{"from": "old", "text": "New: 깔린 쪽 말."}])
+        [got] = setup.overlaps(entries, ["new", "old"], installed=["old"])
+        self.assertEqual([p["installed"] for p in got["pair"]], [False, False])
+
+    def test_ignores_other_sections_self_links_and_unchosen(self):
+        entries = [
+            with_similar(plugin("a", ["planning"]), "- [A](a.md): 자기 자신.", "- [Z](z.md): 고르지 않음.",
+                         other="\n\n## 조심할 점\n\n- [B](b.md): 다른 칸.\n"),
+            plugin("b", ["planning"]),
+            plugin("z", ["planning"]),
+        ]
+        self.assertEqual(setup.overlaps(entries, ["a", "b"]), [])
+        self.assertEqual(setup.overlaps([plugin("a", ["docs"])], ["a"]), [])
+
+    def test_real_catalog_links_superpowers_and_feature_dev(self):
+        _, entries, errors = catalog._load(CATALOG)
+        self.assertEqual(errors, [])
+        got = setup.overlaps(entries, ["feature-dev"], installed=["superpowers"])
+        self.assertEqual([[p["id"] for p in o["pair"]] for o in got], [["feature-dev", "superpowers"]])
+        self.assertTrue(any("겹친다" in n["text"] for n in got[0]["notes"]))
+
+
 class RecommendTest(unittest.TestCase):
     def build(self, entries, chosen=("docs",), state=None, installed=None, show_all=False):
         return build_recommendations(entries, CATEGORIES, list(chosen), state or empty_state(), installed, show_all)
@@ -392,20 +468,46 @@ class RenderTest(unittest.TestCase):
             entry("w1", ["docs"], "watch"), entry("w2", ["docs"], "watch"),
         ])
         lines = view["text"].splitlines()
-        self.assertIn("**문서·콘텐츠**", lines)
-        self.assertIn("- **1** 추천 · R — r 설명", lines)
-        self.assertIn("- **2** 써 볼 만함 · T — t 설명", lines)
-        self.assertIn("- 지켜보기: **3** W1 · **4** W2", lines)
+        self.assertEqual(lines[:11], [
+            "### 깔 것 (플러그인·스킬·MCP 도구)",
+            "",
+            "**추천**",
+            "- **1** [문서·콘텐츠] R — r 설명",
+            "",
+            "**써 볼 만함**",
+            "- **2** [문서·콘텐츠] T — t 설명",
+            "",
+            "**지켜보기**",
+            "- **3** [문서·콘텐츠] W1",
+            "- **4** [문서·콘텐츠] W2",
+        ])
+        self.assertNotIn("**문서·콘텐츠**", lines)
 
-    def test_empty_category_and_section_are_left_out(self):
+    def test_grades_first_then_category_order(self):
+        entries = [
+            entry("w", ["docs"], "watch"), entry("t", ["planning"], "try"),
+            entry("r2", ["planning"]), entry("r", ["docs"]), entry("w2", ["planning"], "watch"),
+        ]
+        view = self.view(entries)
+        self.assertEqual(view["numbers"], ["r", "r2", "t", "w", "w2"])
+        lines = view["text"].splitlines()
+        self.assertIn("- **2** [기획·설계] R2 — r2 설명", lines)
+        self.assertIn("- **5** [기획·설계] W2", lines)
+
+    def test_empty_grade_is_left_out(self):
         text = self.view([plugin("p", ["docs"])])["text"]
-        self.assertIn("**문서·콘텐츠**", text)
-        self.assertNotIn("**기획·설계**", text)
+        self.assertIn("**추천**", text)
+        self.assertNotIn("**써 볼 만함**", text)
+        self.assertNotIn("**지켜보기**", text)
+        self.assertNotIn("[기획·설계]", text)
 
     def test_installed_line_not_numbered(self):
-        view = self.view([plugin("i", ["docs"]), plugin("p", ["docs"])], installed={"i@market"})
-        self.assertIn("- 설치됨: I", view["text"].splitlines())
-        self.assertEqual((view["numbers"], view["installed"]), (["p"], ["i"]))
+        entries = [plugin("i", ["docs"]), plugin("j", ["planning"], "watch"), plugin("p", ["docs"])]
+        view = self.view(entries, installed={"i@market", "j@market"})
+        lines = view["text"].splitlines()
+        # 분야마다 따로 두지 않고 깔 것 묶음 끝에 한 줄로
+        self.assertEqual(lines[-3:], ["- **1** [문서·콘텐츠] P — p 설명", "", "설치됨: I, J"])
+        self.assertEqual((view["numbers"], view["installed"]), (["p"], ["i", "j"]))
 
     def test_declinable(self):
         state = empty_state()
@@ -446,8 +548,11 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(errors, [])
         every = [c["id"] for c in categories if c["group"] == "project"]
         view = setup.render(build_recommendations(entries, categories, every, empty_state(), None, False))
-        self.assertIn("- 써 볼 만함: **", view["text"])
-        self.assertNotIn("써 볼 만함 · ", view["text"])
+        lines = view["text"].splitlines()
+        self.assertIn("**써 볼 만함**", lines)
+        # 추천만 한 줄 설명까지, 써 볼 만함은 한 줄에 하나씩 이름만
+        self.assertEqual(sum(" — " in line for line in lines), 3 * len(CATEGORIES))
+        self.assertTrue(all(" — " not in line for line in lines[lines.index("**써 볼 만함**"):]))
         self.assertEqual(len(view["numbers"]), 12 * len(CATEGORIES))
         numbers = [int(n) for n in re.findall(r"\*\*(\d+)\*\*", view["text"])]
         self.assertEqual(numbers, list(range(1, 12 * len(CATEGORIES) + 1)))
@@ -677,9 +782,13 @@ class MatchedRenderTest(unittest.TestCase):
         self.assertEqual(lines[0], "### 이 프로젝트가 쓰는 것")
         self.assertIn(f"- **1** 써 볼 만함 · S — s 설명 (쓰는 것: `@sentry/nextjs`, `…{'x' * 39}`)", lines)
         self.assertIn("- **2** 지켜보기 · W — w 설명 (쓰는 것: `ab**c**[l](u)`)", lines)
-        self.assertIn("- 설치됨: I", lines)
-        self.assertLess(text.index("- 설치됨: I"), text.index("### 깔 것"))
+        self.assertIn("설치됨: I", lines)
+        self.assertLess(text.index("설치됨: I"), text.index("### 깔 것"))
         self.assertEqual((view["numbers"], view["installed"]), (["s", "w", "a"], ["i"]))
+
+    def test_matched_section_with_only_installed(self):
+        view = self.view([plugin("i", ["web"], "watch"), plugin("p", ["docs"])], {"i": ["y"]}, installed={"i@market"})
+        self.assertEqual(view["text"].splitlines()[:4], ["### 이 프로젝트가 쓰는 것", "", "설치됨: I", ""])
 
     def test_matched_note_for_declined_elsewhere(self):
         state = empty_state()
@@ -712,19 +821,37 @@ class MatchedRenderTest(unittest.TestCase):
             return view["text"]
 
         full = text_at(10 ** 6)
-        for shown in ("써 볼 만함 · CT — ", "써 볼 만함 · MT — ", "지켜보기 · MW — "):
+        for shown in ("[문서·콘텐츠] CT — ", "써 볼 만함 · MT — ", "지켜보기 · MW — "):
             self.assertIn(shown, full)
         step1 = text_at(len(full) - 1)
-        self.assertIn("- 써 볼 만함: **4** CT", step1)
+        self.assertIn("- **4** [문서·콘텐츠] CT", step1.splitlines())
         self.assertIn("써 볼 만함 · MT — ", step1)
         self.assertIn("지켜보기 · MW — ", step1)
         step2 = text_at(len(step1) - 1)
-        self.assertIn("- 지켜보기: **3** MW", step2)
+        self.assertIn("- **3** 지켜보기 · MW", step2.splitlines())
         self.assertIn("써 볼 만함 · MT — ", step2)
         step3 = text_at(len(step2) - 1)
-        self.assertIn("- 써 볼 만함: **2** MT", step3)
-        self.assertEqual(text_at(0), step3)
+        self.assertIn("- **2** 써 볼 만함 · MT", step3.splitlines())
         self.assertIn("- **1** 추천 · MR — mr 설명 (쓰는 것: `x`)", step3.splitlines())
+        step4 = text_at(len(step3) - 1)
+        self.assertIn("- **1** 추천 · MR — mr 설명", step4.splitlines())
+        self.assertEqual(text_at(0), step4)
+
+
+class ShrinkNotesTest(unittest.TestCase):
+    def test_last_step_drops_notes_on_name_only_lines(self):
+        state = empty_state()
+        state["decisions"] = {"r": "accepted", "w": "accepted", "mw": "accepted"}
+        entries = [plugin("r", ["docs"]), plugin("w", ["docs"], "watch"), plugin("mw", ["docs"], "watch")]
+        result = build_recommendations(entries, CATEGORIES, ["docs"], state, set(), False, matched={"mw": ["x"]})
+        note = "(지난번에 골랐는데 아직 안 깔림)"
+        before = setup._draw(result, 4)["text"].splitlines()
+        after = setup._draw(result, 5)["text"].splitlines()
+        self.assertIn(f"- **1** 지켜보기 · MW {note}", before)
+        self.assertIn(f"- **3** [문서·콘텐츠] W {note}", before)
+        self.assertIn("- **1** 지켜보기 · MW", after)
+        self.assertIn("- **3** [문서·콘텐츠] W", after)
+        self.assertIn(f"- **2** [문서·콘텐츠] R — r 설명 {note}", after)
 
 
 class StateTest(unittest.TestCase):
@@ -833,6 +960,16 @@ class CommandLineTest(unittest.TestCase):
             code = setup.main([str(a) for a in args], runner=fake_runner(error=FileNotFoundError("claude")))
         return code, out.getvalue()
 
+    def test_details_cli_reports_overlaps(self):
+        code, out = self.run_main("details", "--ids", "feature-dev", "--installed", "superpowers,nope")
+        self.assertEqual(code, 0, out)
+        result = json.loads(out)
+        self.assertEqual(set(result), {"items", "overlaps"})
+        self.assertEqual([row["id"] for row in result["items"]], ["feature-dev"])
+        self.assertEqual([[p["id"] for p in o["pair"]] for o in result["overlaps"]], [["feature-dev", "superpowers"]])
+        code, out = self.run_main("details", "--ids", "superpowers")
+        self.assertEqual(json.loads(out)["overlaps"], [])
+
     def test_recommend_cli_uses_saved_categories(self):
         state_path = self.project / ".claude" / "toolkit-setup.json"
         state_path.parent.mkdir()
@@ -874,6 +1011,34 @@ class CommandLineTest(unittest.TestCase):
                 self.assertEqual(code, 0, out)
                 self.assertLess(len(out), 30000)
                 self.assertEqual(len(json.loads(out)["numbers"]), 12 * len(CATEGORIES))
+
+    def test_recommend_output_fits_at_full_caps_with_notes(self):
+        names = ["a" * 45, "b" * 45]
+        every = ",".join(c["id"] for c in CATEGORIES if c["group"] == "project")
+        for rest in ("watch", "try"):
+            for matched in (False, True):
+                for decision in ("accepted", "declined"):
+                    with self.subTest(rest=rest, matched=matched, decision=decision), tempfile.TemporaryDirectory() as tmp:
+                        project = Path(tmp)
+                        signals = [f"package:{n}" for n in names] if matched else None
+                        folder = full_catalog(project / "catalog", rest=rest, signals=signals)
+                        if matched:
+                            (project / "package.json").write_text(json.dumps({"dependencies": {n: "1" for n in names}}))
+                        ids = [p.stem for p in (folder / "entries").glob("*.md")]
+                        (project / ".claude").mkdir()
+                        (project / ".claude" / "toolkit-setup.json").write_text(json.dumps({
+                            "categories": [], "decisions": {i: decision for i in ids},
+                            "seen": {i: "watch" for i in ids}, "matched_shown": [],
+                        }))
+                        args = ["--catalog", folder, "recommend", "--project", project, "--categories", every]
+                        if decision == "declined":
+                            args.append("--all")
+                        out = io.StringIO()
+                        with contextlib.redirect_stdout(out):
+                            code = setup.main([str(a) for a in args], runner=fake_runner("[]"))
+                        self.assertEqual(code, 0, out.getvalue())
+                        self.assertLess(len(out.getvalue()), 30000)
+                        self.assertEqual(len(json.loads(out.getvalue())["numbers"]), 12 * len(CATEGORIES))
 
     def put(self, rel, text=""):
         path = self.project / rel

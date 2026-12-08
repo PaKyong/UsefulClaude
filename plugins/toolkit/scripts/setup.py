@@ -5,7 +5,7 @@
 - recommend: 고른 분야와 공통 분야의 깔 것 목록 글과 번호표를 JSON으로 찍는다(읽기만 함). 목록 글은 render가 그린다.
              스스로 훑어보고, 단서가 맞은 항목은 맨 위 "이 프로젝트가 쓰는 것"에 모은다.
              방법(깔 것 없이 따라 하는 것)은 목록에 넣지 않고, 끝날 때 쓰는 안내 문서로 보낸다(guide_methods)
-- details:   고른 항목의 까는 법을 JSON으로 찍는다(읽기만 함)
+- details:   고른 항목의 까는 법과, 고른 것끼리(또는 이미 깔린 것과) 겹친다고 설명 파일에 적힌 짝을 JSON으로 찍는다(읽기만 함)
 - record:    고른 것과 고르지 않은 것을 <프로젝트>/.claude/toolkit-setup.json에 적고,
              고른 도구와 방법 쓰는 법을 모은 안내 문서 <프로젝트>/.claude/toolkit-guide.md를 새로 쓴다
 
@@ -44,11 +44,15 @@ SINGLE_COMMAND = re.compile(
 TERMINAL_INSTALL = re.compile(rf"(claude plugin install {NAME}@{NAME})")
 CHECK_FAILED = "설치 여부를 확인하지 못했다. '설치됨' 표시가 없다"
 # 목록 글이 이 길이를 넘으면 차례로 줄인다(SHRINK_STEPS). 분야가 다 찬 목록으로 모든 분야를 고르고
-# 모든 항목에 단서가 맞아도 출력(목록 글 + 번호표)이 한도(3만 자) 안에 들게 하는 길이다
+# 모든 항목에 단서가 맞거나 지난 기록이 붙어도 출력(목록 글 + 번호표)이 한도(3만 자) 안에 들게 하려는 것이다
 TEXT_LIMIT = 18000
-# 줄이는 차례: 1 분야 칸의 써 볼 만함을 이름만, 2 "이 프로젝트가 쓰는 것"의 지켜보기를 이름만,
-# 3 "이 프로젝트가 쓰는 것"의 써 볼 만함을 이름만. 추천은 늘 한 줄 설명까지 둔다
-SHRINK_STEPS = 3
+# 줄이는 차례: 1 깔 것 칸의 써 볼 만함을 이름만, 2 "이 프로젝트가 쓰는 것"의 지켜보기를 이름만,
+# 3 "이 프로젝트가 쓰는 것"의 써 볼 만함을 이름만, 4 "이 프로젝트가 쓰는 것"의 추천에서 근거(쓰는 것)를 뺀다,
+# 5 이름만 남은 줄에서 붙는 말("(지난번에 고름)" 등)을 뺀다.
+# 4와 5는 이름만 남은 줄도 한 줄에 하나씩 쓰느라 생긴 몫이고, 한도를 꽉 채운 가짜 목록에서나 닿는다.
+# 마지막 단계에서도 글이 TEXT_LIMIT보다 길 수 있다. 3만 자 안에 드는지는 테스트가 경우마다 잰다.
+# 추천은 늘 한 줄 설명까지 둔다
+SHRINK_STEPS = 5
 # 근거(쓰는 것)는 항목마다 두 개, 하나에 40자까지
 CLUE_COUNT = 2
 CLUE_LIMIT = 40
@@ -56,6 +60,10 @@ CLUE_LIMIT = 40
 MATCH_LIMIT = 30
 MATCHED_TITLE = "### 이 프로젝트가 쓰는 것"
 TOOLS_TITLE = "### 깔 것 (플러그인·스킬·MCP 도구)"
+GRADES = ("recommended", "try", "watch")
+# 겹침은 설명 파일의 이 칸에 적힌 링크로 찾는다. 링크는 모두 같은 폴더의 `<id>.md` 꼴이다
+SIMILAR_HEADING = "## 비슷한 것"
+ENTRY_LINK = re.compile(r"\[([^\]]*)\]\(([a-z0-9-]+)\.md\)")
 # 세팅이 끝날 때 쓰는 안내 문서. 고른 도구와 방법 쓰는 법을 모은다
 GUIDE_FILE = Path(".claude/toolkit-guide.md")
 GUIDE_LINE = "깔 것 없이 쓰는 법 {n}개는 끝날 때 `.claude/toolkit-guide.md`에 모아 드려요."
@@ -76,7 +84,7 @@ class SetupError(Exception):
 
 
 def empty_state() -> dict:
-    # matched_shown: "이 프로젝트가 쓰는 것" 칸에서 보여 준 적 있는 id. 분야 칸에서 거절한 것을 이 칸에서 한 번 더 묻는 데 쓴다
+    # matched_shown: "이 프로젝트가 쓰는 것" 칸에서 보여 준 적 있는 id. 깔 것 칸에서 거절한 것을 이 칸에서 한 번 더 묻는 데 쓴다
     return {"categories": [], "decisions": {}, "seen": {}, "matched_shown": []}
 
 
@@ -169,6 +177,61 @@ def details(entries: list[dict], ids: list[str]) -> list[dict]:
             }
         )
     return rows
+
+
+def _similar_lines(e: dict) -> list[tuple[str, set[str]]]:
+    """설명 파일 "비슷한 것" 칸의 줄마다 (링크를 이름 글자만 남긴 글, 링크한 id들)."""
+    rows = []
+    inside = False
+    for line in e.get("_body", "").splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == SIMILAR_HEADING
+            continue
+        if inside and line.startswith("- "):
+            links = {m.group(2) for m in ENTRY_LINK.finditer(line)}
+            if links:
+                rows.append((ENTRY_LINK.sub(r"\1", line[2:]).strip(), links))
+    return rows
+
+
+def overlaps(entries: list[dict], ids: list[str], installed: list[str] = ()) -> list[dict]:
+    """고른 것끼리, 또는 고른 것과 이미 깔린 것 사이에서 한쪽의 "비슷한 것" 칸이 다른 쪽을 가리키는 짝.
+
+    짝마다 두 항목(id, 이름, 이미 깔렸는지, 플러그인 id)과 그 칸의 줄(notes: 어느 쪽 설명 파일의 글인지와 글)을 준다.
+    "비슷한 것" 칸에서 맨 앞이 "- "인 줄만 본다(안쪽 목록과 문단은 보지 않는다).
+    id가 ids와 installed에 다 있으면 고른 것으로 친다.
+    "비슷한 것"에는 같이 쓰면 좋은 것도 적혀 있으므로 겹친다고 단정하지 않는다. 글을 보여 주고 사람이 정한다.
+    목록에 없는 installed id는 건너뛴다(id 검사는 details가 한다).
+    """
+    known = _by_id(entries)
+    chosen = [i for i in dict.fromkeys(ids) if i in known]
+    have = [i for i in dict.fromkeys(installed) if i in known and i not in chosen]
+    pool = chosen + have
+    pairs: dict[frozenset, dict] = {}
+    for a in pool:
+        for text, links in _similar_lines(known[a]):
+            for b in sorted(links, key=lambda i: pool.index(i) if i in pool else len(pool)):
+                if b == a or b not in pool or (a in have and b in have):
+                    continue
+                key = frozenset((a, b))
+                if key not in pairs:
+                    first, second = sorted((a, b), key=pool.index)
+                    pairs[key] = {
+                        "pair": [
+                            {
+                                "id": i,
+                                "name": known[i].get("name"),
+                                "installed": i in have,
+                                "plugin_id": plugin_id(known[i].get("install", "")),
+                            }
+                            for i in (first, second)
+                        ],
+                        "notes": [],
+                    }
+                note = {"from": a, "text": text}
+                if note not in pairs[key]["notes"]:
+                    pairs[key]["notes"].append(note)
+    return sorted(pairs.values(), key=lambda p: [pool.index(i["id"]) for i in p["pair"]])
 
 
 def _valid_state(data) -> bool:
@@ -455,7 +518,7 @@ def write_guide(project: Path, text: str) -> Path:
 def _status(e: dict, state: dict, installed: bool | None, show_all: bool, matched: bool = False) -> tuple[str, bool]:
     """(상태, 물을지). matched는 "이 프로젝트가 쓰는 것" 칸의 항목이다.
 
-    그 칸에서는 봤던 것도 묻고, 분야 칸에서 거절한 것도 그 칸에서 아직 보여 준 적 없으면 한 번 더 묻는다.
+    그 칸에서는 봤던 것도 묻고, 깔 것 칸에서 거절한 것도 그 칸에서 아직 보여 준 적 없으면 한 번 더 묻는다.
     """
     decision = state["decisions"].get(e["id"])
     before = state["seen"].get(e["id"])
@@ -502,7 +565,7 @@ def build_recommendations(
 ) -> dict:
     """분야마다 깔 것의 추천, 써 볼 만함, 지켜보기. 사람에게 보일 글은 render가 만든다.
 
-    matched(단서가 맞은 id → 근거)의 항목은 분야 칸에서 빼고 "matched"에 모은다. 고른 분야 밖의 것도 들어간다.
+    matched(단서가 맞은 id → 근거)의 항목은 깔 것 칸에서 빼고 "matched"에 모은다. 고른 분야 밖의 것도 들어간다.
     방법은 넣지 않고, 안내 문서에 갈 방법의 수만 method_count로 센다.
     """
     order = _ordered_categories(categories, chosen)
@@ -522,7 +585,7 @@ def build_recommendations(
         rows = sorted(placed[c["id"]], key=lambda e: str(e.get("name", "")).lower())
         grades = {
             grade: [_item(e, state, installed, show_all) for e in rows if e.get("verdict") == grade]
-            for grade in ("recommended", "try", "watch")
+            for grade in GRADES
         }
         shown.append({"id": c["id"], "name": c["name"], "group": c["group"], **grades})
     return {
@@ -535,20 +598,26 @@ def build_recommendations(
     }
 
 
-def _full_line(n: int, item: dict) -> str:
-    label = catalog.VERDICTS[item["verdict"]]
-    clues = item.get("clues")
+def _line(n: int, item: dict, head: str, full: bool, clues: bool = True, notes: bool = True) -> str:
+    """번호 한 줄. head는 맨 위 칸이면 "등급 · ", 깔 것 칸이면 "[분야] ".
+
+    full이 아니면 한 줄 설명과 근거를 빼고, notes도 아니면 붙는 말까지 뺀다.
+    """
+    note = NOTES.get(item["status"], "")
+    if not full:
+        return f"- **{n}** {head}{item['name']}{note if notes else ''}"
+    clues = item.get("clues") if clues else None
     used = f" (쓰는 것: {', '.join(f'`{c}`' for c in clues)})" if clues else ""
-    return f"- **{n}** {label} · {item['name']} — {item['summary']}{used}{NOTES.get(item['status'], '')}"
-
-
-def _names_line(label: str, numbered: list[tuple[int, dict]]) -> str:
-    names = " · ".join(f"**{n}** {item['name']}{NOTES.get(item['status'], '')}" for n, item in numbered)
-    return f"- {label}: {names}"
+    return f"- **{n}** {head}{item['name']} — {item['summary']}{used}{note}"
 
 
 def _draw(result: dict, level: int) -> dict:
-    """level은 줄인 단계(0~SHRINK_STEPS). 번호는 글에 나오는 차례대로 붙는다."""
+    """level은 줄인 단계(0~SHRINK_STEPS). 번호는 글에 나오는 차례대로 붙는다.
+
+    맨 위 "이 프로젝트가 쓰는 것"은 등급이 섞여 줄 앞에 등급을 적는다.
+    깔 것은 추천, 써 볼 만함, 지켜보기 묶음으로 나누고 줄 앞에 [분야]를 붙인다. 한 묶음 안에서는 분야 차례다.
+    이름만 보일 때도 한 줄에 하나씩 쓴다.
+    """
     lines: list[str] = []
     numbers: list[str] = []
     declinable: list[str] = []
@@ -556,54 +625,49 @@ def _draw(result: dict, level: int) -> dict:
 
     def number(item: dict, matched: bool) -> int:
         numbers.append(item["id"])
-        # "이 프로젝트가 쓰는 것"은 등급과 상관없이, 분야 칸은 추천·써 볼 만함과 안 깔린 것만 안 고르면 거절로 적는다
+        # "이 프로젝트가 쓰는 것"은 등급과 상관없이, 깔 것 칸은 추천·써 볼 만함과 안 깔린 것만 안 고르면 거절로 적는다
         wanted = matched or item["verdict"] in ("recommended", "try") or item["status"] == "pending"
         if wanted and item["status"] != "accepted":
             declinable.append(item["id"])
         return len(numbers)
 
-    def grade_lines(pick: dict, names_for: set[str], matched: bool) -> list[str]:
-        block: list[str] = []
-        for grade in ("recommended", "try", "watch"):
-            asked = [i for i in pick[grade] if i["ask"]]
-            if not asked:
-                continue
-            if grade in names_for:
-                block.append(_names_line(catalog.VERDICTS[grade], [(number(i, matched), i) for i in asked]))
-            else:
-                block += [_full_line(number(i, matched), i) for i in asked]
-        return block
+    def installed_line(done: list[dict]) -> list[str]:
+        """"설치됨" 한 줄과 그 앞의 빈 줄."""
+        if not done:
+            return []
+        installed.extend(i["id"] for i in done)
+        return ["", "설치됨: " + ", ".join(str(i["name"]) for i in done)]
 
     hits = result.get("matched", [])
-    if hits:
-        pick = {grade: [i for i in hits if i["verdict"] == grade] for grade in ("recommended", "try", "watch")}
-        names_for = {"watch"} if level >= 2 else set()
-        if level >= 3:
-            names_for.add("try")
-        block = grade_lines(pick, names_for, matched=True)
-        done = [i for i in hits if i["status"] == "installed"]
-        if done:
-            installed += [i["id"] for i in done]
-            block.append("- 설치됨: " + ", ".join(str(i["name"]) for i in done))
-        if block:
-            lines += [MATCHED_TITLE, ""] + block + [""]
+    names_only = {"watch"} if level >= 2 else set()
+    if level >= 3:
+        names_only.add("try")
+    block = []
+    for grade in GRADES:
+        head = f"{catalog.VERDICTS[grade]} · "
+        block += [
+            _line(number(i, True), i, head, grade not in names_only, clues=level < 4, notes=level < 5)
+            for i in hits if i["verdict"] == grade and i["ask"]
+        ]
+    block += installed_line([i for i in hits if i["status"] == "installed"])
+    if block:
+        # 물을 것 없이 설치됨만 있으면 block이 빈 줄로 시작한다
+        lines += [MATCHED_TITLE] + (block if block[0] == "" else [""] + block) + [""]
 
-    category_names = {"watch", "try"} if level >= 1 else {"watch"}
-    blocks: list[list[str]] = []
-    for c in result["categories"]:
-        pick = {grade: c[grade] for grade in ("recommended", "try", "watch")}
-        block = grade_lines(pick, category_names, matched=False)
-        done = [i for grade in ("recommended", "try", "watch") for i in pick[grade] if i["status"] == "installed"]
-        if done:
-            installed += [i["id"] for i in done]
-            block.append("- 설치됨: " + ", ".join(str(i["name"]) for i in done))
-        if block:
-            blocks.append([f"**{c['name']}**"] + block)
-    if blocks:
-        lines.append(TOOLS_TITLE)
-        for block in blocks:
-            lines += [""] + block
-        lines.append("")
+    names_only = {"watch", "try"} if level >= 1 else {"watch"}
+    block = []
+    for grade in GRADES:
+        rows = [(c["name"], i) for c in result["categories"] for i in c[grade] if i["ask"]]
+        if rows:
+            block += ["", f"**{catalog.VERDICTS[grade]}**"]
+            block += [
+                _line(number(i, False), i, f"[{name}] ", grade not in names_only, notes=level < 5) for name, i in rows
+            ]
+    block += installed_line(
+        [i for c in result["categories"] for grade in GRADES for i in c[grade] if i["status"] == "installed"]
+    )
+    if block:
+        lines += [TOOLS_TITLE] + block + [""]
     text = "\n".join(lines).strip() if numbers else ""
     return {"text": text, "numbers": numbers, "declinable": declinable, "installed": installed}
 
@@ -721,8 +785,9 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
     recommend.add_argument("--all", action="store_true", help="지난번에 거절했거나 본 것도 다시 묻는다")
     recommend.add_argument("--no-installed-check", action="store_true", help="설치 여부를 확인하지 않는다")
 
-    detail = commands.add_parser("details", help="고른 항목의 까는 법 (읽기만 함)")
+    detail = commands.add_parser("details", help="고른 항목의 까는 법과 겹치는 짝 (읽기만 함)")
     detail.add_argument("--ids", default="")
+    detail.add_argument("--installed", default="", help="이미 깔린 id들 (recommend의 installed). 겹침을 볼 때만 쓴다")
 
     write = commands.add_parser("record", help="고른 것과 고르지 않은 것을 적는다")
     write.add_argument("--project", type=Path, required=True)
@@ -741,7 +806,8 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
 
     try:
         if args.command == "details":
-            _print(details(entries, _ids(args.ids)))
+            ids = _ids(args.ids)
+            _print({"items": details(entries, ids), "overlaps": overlaps(entries, ids, _ids(args.installed))})
             return 0
 
         found = scan.scan_project(args.project)
