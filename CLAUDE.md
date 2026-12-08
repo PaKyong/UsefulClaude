@@ -15,12 +15,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 모든 프로젝트 공통: `~/.claude/` 아래 (`CLAUDE.md`, `settings.json`, `skills/`, `agents/`, `commands/`)
   - 프로젝트 하나에만: 그 프로젝트의 `CLAUDE.md`, `.claude/settings.json`, `.claude/skills/` 등
 - **근거 없는 팁은 적지 않는다.** 출처 링크와 확인한 날짜를 단다. 한 곳에서만 본 주장이나 만든 사람의 홍보만으로는 추천하지 않는다.
+- **가장 최신 Opus로 파일을 바꾼 일은 끝내기 전에 가장 최신 Fable 모델로 검토한다.** 다른 모델로 도는 세션에는 해당하지 않는다.
+  - 무엇을: 파일을 바꾼 일만 검토한다(코드, 설명 파일, 문서, 설정). 파일을 바꾸지 않은 답변은 검토하지 않는다.
+  - 언제: 사용자에게 끝났다고 알리기 전에 한다. 커밋한다면 커밋 전에 한다.
+  - 어떻게: 서브에이전트(따로 띄우는 클로드)를 새로 띄운다. Agent 도구의 `model`을 `fable`로 준다. `subagent_type`을 `fork`(지금 대화를 그대로 이어받는 복사본)로 하면 모델 지정이 무시되고 Opus로 돌므로 쓰지 않는다.
+  - 검토하는 쪽에 줄 것: 바뀐 내용과 목적만 준다. 작업한 쪽의 결론은 미리 알려 주지 않는다.
+  - 그다음: 지적이 나오면 고치거나, 고치지 않는 이유를 사용자에게 알린다. 고친 것을 다시 검토하지는 않고, 무엇을 고쳤는지만 알린다.
+  - 띄울 수 없으면: 검토하지 못했다고 사용자에게 알린다. 다른 모델로 대신하고 검토했다고 하지 않는다.
+  - 이 저장소에서 `/research`나 `/toolkit:ask`를 돌릴 때, 거기 있는 "다른 에이전트가 출처를 다시 확인"하는 단계는 그대로 하고, 이 검토는 마지막에 따로 한 번 더 한다.
+  - 2026-12-08 기준 가장 최신은 Opus 5.5, Fable 5.2다. 모델이 새로 나오면 새것을 쓴다.
 - 글쓰기는 사용자 전역 규칙(`~/.claude/CLAUDE.md`)을 따른다: 쉬운 한국어, 결론 먼저, 짧은 예시.
 
 ## 폴더 구조
 
 ```
-README.md           설치·업데이트·시험해 보는 법
+README.md           처음 보는 사람용 소개, 설치·업데이트·시험해 보는 법, 깐 것이 어디까지 적용되는지(설치 범위)
 .claude-plugin/      이 저장소를 마켓플레이스 usefulclaude로 등록 (marketplace.json)
 docs/               방법 정리. 주제마다 한 파일 (형식은 docs/README.md)
 docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
@@ -40,11 +49,11 @@ reports/            조사 기록. 무엇을 썼고, 무엇을 살펴보고 뺐�
 
 ## 현재 상태
 
-2026-12-07 기준.
+2026-12-08 기준.
 
 - 정리 글 하나: 권한 설정 [docs/permissions.md](docs/permissions.md), 틀은 `plugins/toolkit/templates/project/permissions-guard.json`(묻기·금지)과 `permissions-allow.json`(허용)
 - 목록에 설명 파일 101개: 추천 34, 지켜보기 62, 비추천 5. 14개 분야를 모두 한 번씩 조사했다. 한 분야에 설명 파일 12개, 추천 3개까지고, 조사와 물어보기가 같이 쓴다. 새로 찾은 것이 이미 있는 것과 같은 일을 하면 약한 쪽을 뺀다(써 본 기록이 있는 것은 빼지 않고 제안만 한다). 분야별 표는 [plugins/toolkit/catalog/README.md](plugins/toolkit/catalog/README.md), 조사 기록과 요약(먼저 볼 추천 다섯 개 포함)은 [reports/2026-12-first-research.md](reports/2026-12-first-research.md).
-- 플러그인 `toolkit`으로 묶었다. 새 프로젝트에서 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 설치하는 법은 [README.md](README.md).
+- 플러그인 `toolkit`으로 묶었다. 새 프로젝트에서 `/toolkit:setup`으로 분야를 골라 추천을 받는다. 설치하는 법은 [README.md](README.md). 세팅한 것은 설정 파일에 적히므로 세션을 닫아도 남는다. 플러그인 설치 범위(`user`, `project`, `local`)마다 어디에 적히고 어디까지 적용되는지는 README의 "깐 것은 어디까지 적용되나"에 적었다(근거는 README 맨 아래 "근거").
 - 어느 프로젝트에서든 `/toolkit:ask`로 도구나 방법이 쓸 만한지 묻는다. 목록에 없으면 조사해서 답하고 초안을 남긴다(`~/.claude/plugins/data/<플러그인 id>/drafts/`). 이 저장소에서 실행하면 쌓인 초안을 다른 에이전트가 다시 확인한 뒤 목록에 넣는다(커밋은 사람이 정한다).
 - 조사하는 법: [plugins/toolkit/catalog/RESEARCH.md](plugins/toolkit/catalog/RESEARCH.md). 분야마다 에이전트 하나가 조사해 쓰고, 다른 에이전트가 출처를 다시 열어 확인한다.
 - 이 저장소에서 `/research`로 자동 조사를 손으로 돌린다. 지난번 뒤로 새로 나오거나 바뀐 것을 넣거나 고치고(한 번에 새것 5개, 고치는 것 5개까지), 보고서를 써서 `research/<날짜>` 브랜치에 커밋한다. 사람이 읽고 main에 합친다. 기준(어디까지 봤는지)은 [reports/research-state.json](reports/research-state.json)이고, 첫 기준은 2026-12-04다. 2026-12-07에 처음 돌려 main에 합쳤다([보고서](reports/research-2026-12-07.md)). 지금 기준은 2026-12-07이다.
