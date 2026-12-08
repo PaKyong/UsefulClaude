@@ -21,7 +21,7 @@ python3 plugins/toolkit/scripts/merge_settings.py plugins/toolkit/templates/proj
 python3 plugins/toolkit/scripts/merge_settings.py plugins/toolkit/templates/project/permissions-allow.json .claude/settings.json
 ```
 
-스크립트는 더할 규칙을 먼저 보여 주고 `y`를 쳐야 쓴다. 둘째 명령(허용 목록)은 터미널에서 사람이 직접 실행할 때만 쓴다. 다만 이 검사는 실수를 막는 장치일 뿐 벽은 아니다. 클로드가 허용 목록을 넣지 못하게 하는 진짜 장치는 세팅 명령의 규칙과 클로드 코드의 확인 창이다. 다른 프로젝트에서 플러그인으로 쓸 때는 `/toolkit:setup`이 실제 경로를 넣은 명령을 보여 준다.
+스크립트는 더할 규칙을 먼저 보여 주고 `y`를 쳐야 쓴다. 둘째 명령(허용 목록)은 터미널에서 사람이 직접 실행할 때만 쓴다. 다만 이 검사는 실수를 막는 장치일 뿐 벽은 아니다. 클로드가 허용 목록을 넣지 못하게 막는 것은 세팅 명령의 규칙과 클로드 코드의 권한 확인이다. 권한 확인은 모드에 따라 다르다. 수동 모드에서는 설정 파일(`.claude/` 아래)을 고칠 때 확인 창이 뜨고, 자동 모드에서는 확인 창 대신 자동 검토가 판단한다. 확인을 모두 건너뛰는 모드(`bypassPermissions`)에서는 세팅 명령의 규칙만 남는다. 설정 파일을 고칠 수 있는 명령이 이미 허용 목록에 있을 때(예: `Bash(python3 *)`)도 확인 창 없이 지나갈 수 있다. 다른 프로젝트에서 플러그인으로 쓸 때는 `/toolkit:setup`이 실제 경로를 넣은 명령을 보여 준다.
 
 두 틀을 합치면 목록 세 개가 된다.
 
@@ -64,4 +64,4 @@ python3 plugins/toolkit/scripts/merge_settings.py plugins/toolkit/templates/proj
 
 - [권한 설정 공식 문서](https://code.claude.com/docs/en/permissions): 규칙 쓰는 법, 적용 순서, 원래 묻지 않는 읽기 전용 명령 목록
 - [설정 파일 공식 문서](https://code.claude.com/docs/en/settings): 설정 파일 위치와 우선순위, 목록이 합쳐지는 방식
-- [권한 모드 공식 문서](https://code.claude.com/docs/en/permission-modes): 수동, 자동 등 모드별 차이
+- [권한 모드 공식 문서](https://code.claude.com/docs/en/permission-modes): 수동, 자동 등 모드별 차이. 설정 파일(`.claude/` 아래) 같은 보호하는 경로에 쓸 때 모드마다 묻는지, 자동 검토에 맡기는지, 그냥 허락하는지(2026-12-08 확인)
