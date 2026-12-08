@@ -36,7 +36,7 @@ docs/superpowers/    설계 문서(specs/)와 구현 계획(plans/)
 plugins/toolkit/catalog/   목록. 도구나 방법 하나마다 설명 파일 하나 (entries/), 분야 14칸 (categories.json)
 plugins/toolkit/.claude-plugin/  플러그인 정보 (plugin.json, 판 번호는 적지 않음)
 plugins/toolkit/skills/    세팅 명령 /toolkit:setup (setup/SKILL.md), 물어보기 명령 /toolkit:ask (ask/SKILL.md)
-plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·화면 그리기·기록(setup.py), 세팅 명령의 프로젝트 훑어보기·단서 맞추기(scan.py), 물어보기 명령의 찾기·초안 검사·목록에 넣기(ask.py), 자동 조사의 원본 받기·비교·기준 기록(research.py)
+plugins/toolkit/scripts/   설명 파일 검사·분야별 표(catalog.py), 설정 합치기(merge_settings.py), 세팅 명령의 추천·화면 그리기·기록·안내 문서 쓰기(setup.py), 세팅 명령의 프로젝트 훑어보기·단서 맞추기(scan.py), 물어보기 명령의 찾기·초안 검사·목록에 넣기(ask.py), 자동 조사의 원본 받기·비교·기준 기록(research.py)
 .claude/skills/research/   이 저장소에서만 쓰는 조사 명령 /research (SKILL.md). 플러그인에는 들어가지 않는다
 plugins/toolkit/templates/ 가져다 쓸 설정 틀. global/은 ~/.claude/ 용, project/는 다른 프로젝트 용
 tests/              스크립트 테스트

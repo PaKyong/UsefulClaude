@@ -1006,6 +1006,51 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertFalse((self.project / ".claude").exists())
 
+    def test_record_cli_guide_write_fails_keeps_old_state(self):
+        args = ("record", "--project", self.project, "--categories", "")
+        self.assertEqual(self.run_main(*args)[0], 0)
+        state_path = self.project / ".claude" / "toolkit-setup.json"
+        old = state_path.read_bytes()
+        # 안내 문서 자리에 폴더가 있어 쓸 수 없다
+        guide_path = self.project / ".claude" / "toolkit-guide.md"
+        guide_path.unlink()
+        guide_path.mkdir()
+        code, out = self.run_main(*args, "--accepted", "superpowers")
+        self.assertEqual(code, 1)
+        self.assertIn("안내 문서", out)
+        self.assertIn("고른 것도 적지 않았다", out)
+        self.assertEqual(state_path.read_bytes(), old)
+
+    def test_record_cli_state_write_fails_keeps_old_state_and_rerun_keeps_marks(self):
+        args = ("record", "--project", self.project, "--categories", "")
+        self.assertEqual(self.run_main(*args)[0], 0)
+        state_path = self.project / ".claude" / "toolkit-setup.json"
+        data = json.loads(state_path.read_text(encoding="utf-8"))
+        del data["seen"]["plan-mode"]  # 진짜 목록의 공통 분야 방법
+        state_path.write_text(json.dumps(data), encoding="utf-8")
+        old = state_path.read_bytes()
+        real_replace = setup.os.replace
+
+        def fail_state(src, dst):
+            if Path(dst).name == "toolkit-setup.json":
+                raise OSError("disk full")
+            return real_replace(src, dst)
+
+        with mock.patch.object(setup.os, "replace", side_effect=fail_state):
+            code, out = self.run_main(*args)
+        self.assertEqual(code, 1)
+        self.assertIn("안내 문서는 썼지만", out)
+        self.assertIn("disk full", out)
+        self.assertEqual(state_path.read_bytes(), old)  # 있던 기록은 그대로
+        self.assertEqual(sorted(p.name for p in state_path.parent.iterdir()), ["toolkit-guide.md", "toolkit-setup.json"])
+        guide_path = self.project / ".claude" / "toolkit-guide.md"
+        self.assertIn("(새로 들어옴)", guide_path.read_text(encoding="utf-8"))
+        # 고친 뒤 다시 실행하면 같은 문서가 나온다
+        code, out = self.run_main(*args)
+        self.assertEqual(code, 0, out)
+        [line] = [l for l in guide_path.read_text(encoding="utf-8").splitlines() if "(새로 들어옴)" in l]
+        self.assertIn("계획 모드", line)
+
     def test_unknown_category_cli_returns_1(self):
         code, out = self.run_main("recommend", "--project", self.project, "--categories", "frontend")
         self.assertEqual(code, 1)

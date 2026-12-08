@@ -14,8 +14,10 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import json
+import os
 import re
 import subprocess
 import sys
@@ -431,10 +433,22 @@ def guide(
     return {"text": "\n".join(lines).rstrip("\n") + "\n", "tools": len(tools), "methods": count}
 
 
+def _write_text(path: Path, text: str) -> None:
+    """옆에 임시 파일로 다 쓴 뒤 바꿔 끼운다. 중간에 실패해도 있던 파일은 그대로 남는다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
+
+
 def write_guide(project: Path, text: str) -> Path:
     path = Path(project) / GUIDE_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    _write_text(path, text)
     return path
 
 
@@ -612,7 +626,7 @@ def render(result: dict) -> dict:
     return view
 
 
-def record(
+def next_state(
     project: Path,
     entries: list[dict],
     categories: list[dict],
@@ -621,9 +635,10 @@ def record(
     declined: list[str],
     today: str,
     matched: dict[str, list[str]] | None = None,
-) -> Path:
-    """고른 것과 고르지 않은 것을 지난 선택 파일에 더한다. 깨진 파일은 덮어쓰지 않는다.
+) -> tuple[Path, dict]:
+    """이번 고름을 더한 새 기록과 그 파일 자리. 아무것도 쓰지 않는다.
 
+    입력이 틀렸거나 지난 선택 파일이 깨졌으면 SetupError로 멈춘다(깨진 파일은 덮어쓰지 않는다).
     matched(단서가 맞은 항목)는 고른 분야 밖의 것이라도 "봤음"과 matched_shown에 적는다.
     """
     order = _ordered_categories(categories, chosen)
@@ -660,9 +675,26 @@ def record(
             if not is_method(known[i]) and i not in state["matched_shown"]:
                 state["matched_shown"].append(i)
     state["updated"] = today
+    return path, state
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+def write_state(path: Path, state: dict) -> None:
+    _write_text(path, json.dumps(state, indent=2, ensure_ascii=False) + "\n")
+
+
+def record(
+    project: Path,
+    entries: list[dict],
+    categories: list[dict],
+    chosen: list[str],
+    accepted: list[str],
+    declined: list[str],
+    today: str,
+    matched: dict[str, list[str]] | None = None,
+) -> Path:
+    """고른 것과 고르지 않은 것을 지난 선택 파일에 더한다. 깨진 파일은 덮어쓰지 않는다."""
+    path, state = next_state(project, entries, categories, chosen, accepted, declined, today, matched)
+    write_state(path, state)
     return path
 
 
@@ -718,12 +750,28 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
         if args.command == "record":
             today = datetime.date.today().isoformat()
             chosen, accepted, declined = _ids(args.categories), _ids(args.accepted), _ids(args.declined)
-            # 안내 문서는 이번 기록 전의 상태로 그린다("새로 들어옴"). 상태 파일이 깨졌으면 아래 record가 멈추고
-            # 문서도 쓰지 않는다
+            # 입력이 틀렸거나 상태 파일이 깨졌으면 여기서 멈추고 아무것도 쓰지 않는다
+            path, state = next_state(args.project, entries, categories, chosen, accepted, declined, today, matched)
+            # 안내 문서는 이번 기록 전의 상태로 그린다("새로 들어옴")
             before, _ = load_state(args.project)
             made = guide(entries, categories, chosen, before, accepted, matched, today, declined)
-            path = record(args.project, entries, categories, chosen, accepted, declined, today, matched)
-            written = write_guide(args.project, made["text"])
+            # 문서를 먼저 쓴다. 문서에서 실패하면 기록도 남지 않아 그대로 다시 실행하면 되고,
+            # 기록에서 실패해도 다시 실행하면 같은 문서가 다시 써진다
+            guide_path = Path(args.project) / GUIDE_FILE
+            try:
+                written = write_guide(args.project, made["text"])
+            except OSError as error:
+                raise SetupError(
+                    f"안내 문서({guide_path})를 쓰지 못해 고른 것도 적지 않았다: {error}. "
+                    "그 자리에 쓸 수 있게 고친 뒤 기록 단계를 다시 실행한다"
+                )
+            try:
+                write_state(path, state)
+            except OSError as error:
+                raise SetupError(
+                    f"안내 문서는 썼지만 고른 것을 {path}에 적지 못했다: {error}. "
+                    "그 자리에 쓸 수 있게 고친 뒤 기록 단계를 다시 실행한다"
+                )
             _print({"written": str(path), "guide": str(written), "tools": made["tools"], "methods": made["methods"]})
             return 0
 

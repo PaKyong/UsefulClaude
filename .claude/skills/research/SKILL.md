@@ -166,7 +166,7 @@ python3 plugins/toolkit/scripts/research.py record --state reports/research-stat
 - `--refs`에는 2단계 `scan`이 준 `refs`를 그대로 쓴다(`official=…,community=…,changelog=…`). `refs`에 없는 곳은 뺀다.
 - 바뀐 기록을 읽지 못했으면 `changelog=…`와 `--changelog-through`를 뺀다.
 - 뺀 곳은 다음 조사가 같은 데서부터 다시 본다. 보여 주지 못한 새 플러그인은 이 명령이 "남은 것"으로 적어 두고, 다음 `scan`이 먼저 보여 준다.
-- 이 명령은 확인 창이 뜬다. 실패하면 커밋하지 않고 멈춰서 보고한다.
+- 이 명령은 파일을 쓰므로 권한 설정에 따라 확인 창이 뜰 수 있다. 실패하면 커밋하지 않고 멈춰서 보고한다.
 - 한 번 적은 뒤에는 같은 `state_id`로 다시 적지 못한다(남겨 둔 새 플러그인을 또 본 것으로 치지 않게). 이미 적었다는 문구가 나오면 다시 돌리지 않고 10단계로 간다.
 
 ## 10. 커밋
