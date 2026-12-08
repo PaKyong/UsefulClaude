@@ -3,7 +3,7 @@ id: output-styles
 name: 출력 방식 (/output-style로 답의 길이와 말투 정하기)
 kind: method
 categories: [claude-config]
-verdict: watch
+verdict: try
 evidence: official
 tried: 조사만 함
 summary: "더 짧게 답해 줘", "왜 그렇게 했는지도 설명해 줘"를 매번 말하는 대신, 세션 내내 답하는 방식을 한 번에 정해 두는 기본 기능. 들어 있는 네 가지 중에 고르거나 직접 써서 만든다
@@ -66,7 +66,7 @@ When explaining code, architecture, or data flow, start with a Mermaid diagram, 
 
 ## 왜 이렇게 판단했나
 
-**지켜보기.** 공식 기본 기능이고 들어 있는 방식을 고르는 것은 명령 하나라 지금 써 봐도 된다. 다만 근거가 공식 문서뿐이다.
+**써 볼 만함.** 공식 기본 기능이고 들어 있는 방식을 고르는 것은 명령 하나라 지금 써 봐도 된다. 다만 근거가 공식 문서뿐이다.
 
 - 공식 문서의 "설정을 차례로 늘려 가는 순서" 표에서 CLAUDE.md 바로 다음에 나온다.
 - Anthropic 직원의 글(Michael Segner, 2026년 6월)은 직접 만든 출력 방식이 기본 안내문의 일부를 빼 버릴 수 있으니 들어 있는 방식부터 써 보라고 한다.

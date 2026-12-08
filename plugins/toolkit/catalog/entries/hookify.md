@@ -1,6 +1,6 @@
 ---
 id: hookify
-name: hookify
+name: hookify (말로 경고·막기 규칙 만들기)
 kind: plugin
 categories: [claude-config]
 verdict: rejected

@@ -1,6 +1,6 @@
 ---
 id: tdd-guard
-name: TDD Guard
+name: TDD Guard (테스트를 먼저 쓰게 막아 주는 훅)
 kind: plugin
 categories: [quality]
 verdict: watch

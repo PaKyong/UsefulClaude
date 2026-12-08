@@ -1,6 +1,6 @@
 ---
 id: bmad-method
-name: BMAD Method
+name: BMAD Method (역할별 AI가 차례로 기획·설계·구현하는 방식 묶음)
 kind: tool
 categories: [planning]
 verdict: watch

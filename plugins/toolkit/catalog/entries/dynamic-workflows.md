@@ -1,6 +1,6 @@
 ---
 id: dynamic-workflows
-name: 동적 워크플로 (dynamic workflows)
+name: 동적 워크플로 (여러 일꾼에게 나눠 맡기는 순서를 스크립트로 돌리기)
 kind: method
 categories: [teams]
 verdict: watch

@@ -50,7 +50,6 @@ OTHER_PATHS = ("plugins/toolkit/catalog", "reports")
 RECORD_REPORT = re.compile(r"reports/research-\d{4}-\d{2}-\d{2}(?:-\d+)?\.md")
 RECORD_STATE = "reports/research-state.json"
 STATUS_WORDS = {"A": "추가", "D": "지움"}
-VERDICT_RANK = {"rejected": 0, "watch": 1, "recommended": 2}
 UNTRIED = "조사만 함"
 SCAN_LIMIT = 29000   # 명령 결과가 대화에 그대로 실리는 한도(3만 자) 아래
 PAGE_LIMIT = 20000   # 바뀐 기록 한 쪽
@@ -433,7 +432,7 @@ def _used_warning(old: dict, new: dict | None) -> str:
     if new is None:
         return f" ⚠ 써 본 기록이 있는 설명 파일을 지웠다(tried: {tried}). 지우지 않는 규칙이다"
     problems = []
-    if VERDICT_RANK.get(new.get("verdict"), -1) < VERDICT_RANK.get(old.get("verdict"), -1):
+    if catalog.VERDICT_RANK.get(new.get("verdict"), -1) < catalog.VERDICT_RANK.get(old.get("verdict"), -1):
         problems.append("판단을 낮췄다")
     if new.get("tried") != tried:
         problems.append("써 본 기록(tried)을 바꿨다")

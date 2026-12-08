@@ -1,6 +1,6 @@
 ---
 id: commit-commands
-name: commit-commands
+name: commit-commands (커밋·PR 만들기 명령 묶음)
 kind: plugin
 categories: [git]
 verdict: rejected

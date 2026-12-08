@@ -228,6 +228,14 @@ class ListTest(unittest.TestCase):
         self.assertNotIn("install", item)
         self.assertNotIn("path", item)
 
+    def test_list_puts_try_between_recommended_and_watch(self):
+        entries = [
+            entry("w", categories=["docs"]),
+            entry("t", categories=["docs"], verdict="try"),
+            entry("r", categories=["docs"], verdict="recommended"),
+        ]
+        self.assertEqual([e["id"] for e in list_entries(entries, CATEGORIES, ["docs"])], ["r", "t", "w"])
+
     def test_list_needs_one_to_three_categories(self):
         for wanted in ("", "docs,planning,web,git"):
             with self.subTest(wanted=wanted):
@@ -345,7 +353,7 @@ class DraftTest(TempDirTest):
             ("다른 곳", plain, [], entry("fine"), None),
             ("검사 오류", home, [], entry("bad", kind="nope"), None),
             ("추천 한도", home, many("r", 3, ["docs"], "recommended"),
-             entry("rec", categories=["docs"], verdict="recommended"), "watch"),
+             entry("rec", categories=["docs"], verdict="recommended"), "써 볼 만함(try)"),
             ("설명 파일 한도", home, many("w", 12, ["docs"]), entry("more", categories=["docs"]), "분야를 바꾸거나"),
             ("이미 있는 파일", home, [], entry("exists"), None),
         ]

@@ -1,6 +1,6 @@
 ---
 id: frontend-design
-name: frontend-design
+name: frontend-design (화면이 AI 티가 덜 나게 디자인 잡기)
 kind: plugin
 categories: [web]
 verdict: recommended

@@ -1,6 +1,6 @@
 ---
 id: claude-security
-name: claude-security (Claude Security 플러그인)
+name: claude-security (에이전트 여럿이 보안 구멍을 찾는 공식 플러그인)
 kind: plugin
 categories: [security]
 verdict: watch
@@ -52,7 +52,7 @@ Anthropic이 만든 "깊이 파는" 보안 검사 플러그인이다. 공식 플
 
 ## 왜 이렇게 판단했나
 
-**지켜보기.** 만든 곳이 확실하고 설계가 꼼꼼하지만, 써 본 사람의 결과와 비용 자료를 찾지 못했다.
+**지켜보기.** 만든 곳이 확실하고 설계가 꼼꼼하지만, 사용량이 크고 자동 모드로 돌리라고 권하며, 깔아 두면 평소 세션에도 검사 훅이 돈다. 써 본 사람의 결과와 비용 자료도 찾지 못했다.
 
 좋게 본 점:
 

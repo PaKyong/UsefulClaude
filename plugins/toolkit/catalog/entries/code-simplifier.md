@@ -1,6 +1,6 @@
 ---
 id: code-simplifier
-name: code-simplifier
+name: code-simplifier (고친 코드를 읽기 쉽게 다듬기)
 kind: plugin
 categories: [quality]
 verdict: rejected

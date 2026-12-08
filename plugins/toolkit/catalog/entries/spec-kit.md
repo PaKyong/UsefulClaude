@@ -1,6 +1,6 @@
 ---
 id: spec-kit
-name: GitHub Spec Kit
+name: GitHub Spec Kit (요구 문서·설계·작업 목록부터 쓰는 도구)
 kind: tool
 categories: [planning]
 verdict: watch

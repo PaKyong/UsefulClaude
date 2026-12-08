@@ -21,6 +21,7 @@ from research import (  # noqa: E402
     SHOWN,
     SOURCES,
     ResearchError,
+    _used_warning,
     catalog_plugin_ids,
     changelog_page,
     changelog_versions,
@@ -560,6 +561,15 @@ class ChangesTest(unittest.TestCase):
         (self.entries / "change.md").write_text(entry_text(raised), encoding="utf-8")
         [plain] = [l for l in changes("main", subprocess.run, root=self.root).splitlines() if "`change`" in l]
         self.assertNotIn("⚠", plain)
+
+    def test_used_warning_counts_try_to_watch_as_lowering(self):
+        tried = "써 봄 (2026-12-01)"
+        old = {"verdict": "try", "tried": tried}
+        self.assertIn("판단을 낮췄다", _used_warning(old, {"verdict": "watch", "tried": tried}))
+        self.assertEqual(_used_warning(old, {"verdict": "recommended", "tried": tried}), "")
+        self.assertIn(
+            "판단을 낮췄다", _used_warning({"verdict": "recommended", "tried": tried}, {"verdict": "try", "tried": tried})
+        )
 
     def test_changes_with_nothing_and_bad_base(self):
         self.assertEqual(changes("main", subprocess.run, root=self.root), "- 바뀐 설명 파일 없음")

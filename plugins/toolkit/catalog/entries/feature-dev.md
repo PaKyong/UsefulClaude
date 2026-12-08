@@ -1,6 +1,6 @@
 ---
 id: feature-dev
-name: feature-dev
+name: feature-dev (기능 개발을 일곱 단계로 밟게 하는 공식 플러그인)
 kind: plugin
 categories: [planning]
 verdict: watch

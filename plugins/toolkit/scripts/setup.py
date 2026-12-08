@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """세팅 명령(/toolkit:setup)이 부르는 스크립트. 판단이 필요 없는 일만 한다.
 
-- recommend: 고른 분야와 공통 분야의 추천 목록을 JSON으로 찍는다(읽기만 함). --expand <분야>는 그 분야의 지켜보기를 한 줄 설명까지
+- recommend: 고른 분야와 공통 분야의 목록 글과 번호표를 JSON으로 찍는다(읽기만 함). 목록 글은 render가 그린다
 - details:   고른 항목의 까는 법을 JSON으로 찍는다(읽기만 함)
 - record:    고른 것과 고르지 않은 것을 <프로젝트>/.claude/toolkit-setup.json에 적는다
 
@@ -34,6 +34,17 @@ SINGLE_COMMAND = re.compile(
     rf"(?:클로드 안에서 )?(?:claude plugin install|/plugin install) (?P<id>{NAME}@{NAME})[.,]?"
 )
 CHECK_FAILED = "설치 여부를 확인하지 못했다. '설치됨' 표시가 없다"
+# 목록 글이 이 길이를 넘으면 써 볼 만함도 이름만 한 줄에 모은다. 분야가 다 찬 목록으로 모든 분야를 골라도
+# 출력(목록 글 + 번호표)이 한도(3만 자) 안에 들게 하는 길이다
+TEXT_LIMIT = 18000
+TOOLS_TITLE = "### 깔 것 (플러그인·스킬·MCP 도구)"
+METHODS_TITLE = "### 방법 (깔 것 없이 따라 하기)"
+NOTES = {
+    "upgraded": " (새로 올라감)",
+    "pending": " (지난번에 골랐는데 아직 안 깔림)",
+    "accepted": " (지난번에 고름)",
+    "declined": " (지난번에 거절함)",
+}
 
 
 class SetupError(Exception):
@@ -187,7 +198,8 @@ def _status(e: dict, state: dict, installed: bool | None, show_all: bool) -> tup
         return "pending", True
     if decision == "accepted":
         return "accepted", show_all
-    if before is not None and before != "recommended" and e.get("verdict") == "recommended":
+    rank = catalog.VERDICT_RANK
+    if isinstance(before, str) and before in rank and rank[before] < rank.get(e.get("verdict"), -1):
         return "upgraded", True
     if decision == "declined":
         return "declined", show_all
@@ -196,22 +208,16 @@ def _status(e: dict, state: dict, installed: bool | None, show_all: bool) -> tup
     return "seen", show_all
 
 
-def _item(e: dict, state: dict, installed_set: set[str] | None, show_all: bool, full: bool = True) -> dict:
+def _item(e: dict, state: dict, installed_set: set[str] | None, show_all: bool) -> dict:
     pid = plugin_id(e.get("install", ""))
     installed = None if pid is None or installed_set is None else pid in installed_set
     status, ask = _status(e, state, installed, show_all)
-    if not full and status != "pending":
-        # 접어 두는 지켜보기: 세팅 명령은 개수만 센다. 깔린 것은 "[설치됨]" 줄에 이름을 쓴다.
-        short = {"id": e["id"], "status": status, "ask": ask, "installed": installed}
-        if status == "installed":
-            short["name"] = e.get("name")
-        return short
     return {
         "id": e["id"],
         "name": e.get("name"),
         "kind": e.get("kind"),
+        "verdict": e.get("verdict"),
         "summary": e.get("summary"),
-        "evidence": e.get("evidence"),
         "installed": installed,
         "status": status,
         "ask": ask,
@@ -225,19 +231,18 @@ def build_recommendations(
     state: dict,
     installed: set[str] | None,
     show_all: bool,
-    full_watch: bool = False,
 ) -> dict:
-    """분야마다 추천과 지켜보기. 지켜보기는 full_watch가 아니면 짧은 꼴(한 줄 설명은 expand_watch로)."""
+    """분야마다 추천, 써 볼 만함, 지켜보기. 사람에게 보일 글은 render가 만든다."""
     order = _ordered_categories(categories, chosen)
     placed = _placed(entries, order)
     shown = []
     for c in order:
         rows = sorted(placed[c["id"]], key=lambda e: str(e.get("name", "")).lower())
-        recommended = [_item(e, state, installed, show_all) for e in rows if e.get("verdict") == "recommended"]
-        watch = [
-            _item(e, state, installed, show_all, full=full_watch) for e in rows if e.get("verdict") != "recommended"
-        ]
-        shown.append({"id": c["id"], "name": c["name"], "group": c["group"], "recommended": recommended, "watch": watch})
+        grades = {
+            grade: [_item(e, state, installed, show_all) for e in rows if e.get("verdict") == grade]
+            for grade in ("recommended", "try", "watch")
+        }
+        shown.append({"id": c["id"], "name": c["name"], "group": c["group"], **grades})
     return {
         "previous_categories": list(state.get("categories", [])),
         "chosen": [c["id"] for c in order if c["group"] == "project"],
@@ -246,22 +251,70 @@ def build_recommendations(
     }
 
 
-def expand_watch(
-    entries: list[dict],
-    categories: list[dict],
-    chosen: list[str],
-    state: dict,
-    installed: set[str] | None,
-    show_all: bool,
-    category_id: str,
-) -> dict:
-    """한 분야의 지켜보기를 한 줄 설명까지. 자리 나누기는 build_recommendations와 같다."""
-    result = build_recommendations(entries, categories, chosen, state, installed, show_all, full_watch=True)
-    for c in result["categories"]:
-        if c["id"] == category_id:
-            return {"category": {"id": c["id"], "name": c["name"]}, "watch": c["watch"]}
-    names = ", ".join(c["id"] for c in result["categories"])
-    raise SetupError(f"펼칠 수 없는 분야: {category_id}. 이번에 펼칠 수 있는 것: {names}")
+def _full_line(n: int, item: dict) -> str:
+    label = catalog.VERDICTS[item["verdict"]]
+    return f"- **{n}** {label} · {item['name']} — {item['summary']}{NOTES.get(item['status'], '')}"
+
+
+def _names_line(label: str, numbered: list[tuple[int, dict]]) -> str:
+    names = " · ".join(f"**{n}** {item['name']}{NOTES.get(item['status'], '')}" for n, item in numbered)
+    return f"- {label}: {names}"
+
+
+def _draw(result: dict, try_as_names: bool) -> dict:
+    lines: list[str] = []
+    numbers: list[str] = []
+    declinable: list[str] = []
+    installed: list[str] = []
+
+    def number(item: dict) -> int:
+        numbers.append(item["id"])
+        if (item["verdict"] in ("recommended", "try") or item["status"] == "pending") and item["status"] != "accepted":
+            declinable.append(item["id"])
+        return len(numbers)
+
+    for title, is_method in ((TOOLS_TITLE, False), (METHODS_TITLE, True)):
+        blocks: list[list[str]] = []
+        for c in result["categories"]:
+            pick = {
+                grade: [i for i in c[grade] if (i["kind"] == "method") == is_method]
+                for grade in ("recommended", "try", "watch")
+            }
+            block: list[str] = []
+            block += [_full_line(number(i), i) for i in pick["recommended"] if i["ask"]]
+            asked_try = [i for i in pick["try"] if i["ask"]]
+            if try_as_names and asked_try:
+                block.append(_names_line(catalog.VERDICTS["try"], [(number(i), i) for i in asked_try]))
+            else:
+                block += [_full_line(number(i), i) for i in asked_try]
+            asked_watch = [i for i in pick["watch"] if i["ask"]]
+            if asked_watch:
+                block.append(_names_line(catalog.VERDICTS["watch"], [(number(i), i) for i in asked_watch]))
+            done = [i for grade in ("recommended", "try", "watch") for i in pick[grade] if i["status"] == "installed"]
+            if done and not is_method:
+                installed += [i["id"] for i in done]
+                block.append("- 설치됨: " + ", ".join(str(i["name"]) for i in done))
+            if block:
+                blocks.append([f"**{c['name']}**"] + block)
+        if blocks:
+            lines.append(title)
+            for block in blocks:
+                lines += [""] + block
+            lines.append("")
+    text = "\n".join(lines).strip() if numbers else ""
+    return {"text": text, "numbers": numbers, "declinable": declinable, "installed": installed}
+
+
+def render(result: dict) -> dict:
+    """build_recommendations의 결과로 사람에게 보일 목록 글(마크다운)과 번호표를 만든다.
+
+    번호 n은 numbers[n-1]. declinable은 보여 줬는데 안 고르면 거절로 적을 것, installed는 "설치됨"에 쓴 것.
+    글이 TEXT_LIMIT를 넘으면 써 볼 만함도 지켜보기처럼 이름만 한 줄에 모은다(번호는 같다).
+    """
+    view = _draw(result, try_as_names=False)
+    if len(view["text"]) > TEXT_LIMIT:
+        view = _draw(result, try_as_names=True)
+    return view
 
 
 def record(
@@ -324,7 +377,6 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
     recommend.add_argument("--categories", help="고른 프로젝트 종류 (쉼표로). 안 주면 지난 선택, 빈 값이면 공통 분야만")
     recommend.add_argument("--all", action="store_true", help="지난번에 거절했거나 본 것도 다시 묻는다")
     recommend.add_argument("--no-installed-check", action="store_true", help="설치 여부를 확인하지 않는다")
-    recommend.add_argument("--expand", help="이 분야의 지켜보기만 한 줄 설명까지 찍는다 (분야 id 하나)")
 
     detail = commands.add_parser("details", help="고른 항목의 까는 법 (읽기만 함)")
     detail.add_argument("--ids", default="")
@@ -374,12 +426,13 @@ def main(argv: list[str] | None = None, runner=subprocess.run) -> int:
             installed = installed_plugins(args.project, runner)
             if installed is None:
                 warnings.append(CHECK_FAILED)
-        if args.expand is not None:
-            _print(expand_watch(entries, categories, chosen, state, installed, args.all, args.expand))
-            return 0
         result = build_recommendations(entries, categories, chosen, state, installed, args.all)
-        result["warnings"] = warnings
-        _print(result)
+        _print({
+            "previous_categories": result["previous_categories"],
+            "chosen": result["chosen"],
+            "warnings": warnings,
+            **render(result),
+        })
         return 0
     except SetupError as error:
         print(error)
