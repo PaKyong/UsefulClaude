@@ -116,7 +116,7 @@ claude plugin install toolkit@usefulclaude
 1. **훑어보기.** 스크립트가 프로젝트의 파일·폴더 이름과 꾸러미 목록 파일(`package.json`, `requirements*.txt`, `pyproject.toml`, `pubspec.yaml`)만 읽는다. 코드와 글의 내용, `.env` 같은 비밀 파일은 열지 않는다. `node_modules`나 점으로 시작하는 폴더(`.github` 빼고)는 걷지 않고, 시험·예제 폴더(`tests`, `fixtures`, `examples` 등)는 이름만 보고 안은 보지 않는다. 2만 개까지만 본다.
 2. **분야 고르기.** 프로젝트 종류를 고른다. 여러 개 골라도 되고 안 골라도 된다. 공통 6개 분야는 늘 같이 본다.
    - 이미 파일이 있는 프로젝트면 클로드가 훑어본 결과로 분야를 근거와 함께 추천한다. 예: "웹 서비스(쓰는 것: next), 인프라·배포(Dockerfile)". "추천대로"를 고르거나 직접 고른다. 지난번 선택이 추천과 다르면 "지난번대로"도 고를 수 있다.
-   - 빈 프로젝트면 처음부터 직접 고른다.
+   - 빈 프로젝트이거나 추천할 분야가 없으면 처음부터 직접 고른다.
 3. **추천 보기.** 데이터 분석을 고른 경우 화면은 대략 이렇다(일부, 프로젝트에 `duckdb` 꾸러미가 있고 security-guidance가 이미 깔린 경우).
 
    > ### 이 프로젝트가 쓰는 것
@@ -138,7 +138,7 @@ claude plugin install toolkit@usefulclaude
    > **데이터 분석·머신러닝**
    > - **21** 추천 · 데이터베이스는 읽기 전용 계정으로 잇기 (MCP 연결) — …
 
-   - 맨 위 "이 프로젝트가 쓰는 것"은 프로젝트에서 찾은 꾸러미나 파일과 이어진 도구다(예: `@sentry/nextjs`가 있으면 Sentry 플러그인). 고른 분야와 등급에 상관없이 한 줄 설명과 근거까지 보인다. 비추천은 빼고, 설명 파일에 적은 단서(`signals`)가 맞을 때만 나온다.
+   - 맨 위 "이 프로젝트가 쓰는 것"은 프로젝트에서 찾은 꾸러미나 파일과 이어진 도구다(예: `@sentry/nextjs`가 있으면 Sentry 플러그인). 고른 분야와 등급에 상관없이 한 줄 설명과 근거까지 보인다(글이 길면 이 칸의 지켜보기와 써 볼 만함은 이름만). 비추천은 빼고, 설명 파일에 적은 단서(`signals`)가 맞을 때만 나온다.
    - 그 아래 깔 것(플러그인·스킬·MCP 도구)과 방법을 나눠 보인다.
    - 추천과 써 볼 만함은 한 줄 설명까지, 지켜보기는 이름만 한 줄에 모아 보인다. 모두 번호가 붙고, 번호를 고르면 자세한 설명을 볼 수 있다.
    - 이미 깔린 플러그인은 "설치됨"에 모으고 다시 묻지 않는다.
@@ -147,6 +147,7 @@ claude plugin install toolkit@usefulclaude
    - 플러그인, MCP 도구, 허용 목록: 마지막에 "직접 실행할 명령"으로 모아 준다.
    - 방법: 따라 할 첫걸음과 설명 파일 위치를 알려 준다.
 5. **기록.** 고른 것과 고르지 않은 것을 그 프로젝트의 `.claude/toolkit-setup.json`에 적는다. 다음에 다시 실행하면 이것만 묻는다.
+   - 새로 고른 분야의 것
    - 새로 올라온 것
    - 등급이 올라간 것(지켜보기 → 써 볼 만함 → 추천)
    - 지난번에 골랐는데 아직 안 깐 플러그인
@@ -259,7 +260,7 @@ claude plugin marketplace remove usefulclaude
 plugins/toolkit/catalog/entries/   설명 파일 (도구·방법 하나에 하나)
 plugins/toolkit/catalog/README.md  분야별 표 (스크립트가 만든다. 직접 고치지 않는다)
 plugins/toolkit/skills/            /toolkit:setup, /toolkit:ask 안내문
-plugins/toolkit/scripts/           검사, 표 만들기, 추천, 초안, 조사 스크립트
+plugins/toolkit/scripts/           검사, 표 만들기, 프로젝트 훑어보기, 추천, 초안, 조사 스크립트
 plugins/toolkit/templates/         가져다 쓸 설정 틀
 .claude/skills/research/           /research (이 저장소 전용, 플러그인에 안 들어감)
 docs/                              정리 글, 설계 문서와 구현 계획
